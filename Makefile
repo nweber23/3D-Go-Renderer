@@ -15,7 +15,10 @@ test:
 	$(GO) vet ./...
 	$(GO) test -race ./...
 
-gifs: build
+models:
+	$(GO) run ./cmd/fetchmodels
+
+gifs: build models
 	./docs/record.sh
 
 bench:
@@ -29,4 +32,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all build run test gifs bench clean fclean re
+.PHONY: all build run test models gifs bench clean fclean re

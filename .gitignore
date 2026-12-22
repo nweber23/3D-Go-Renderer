@@ -36,3 +36,9 @@ go.work.sum
 
 # Screenshots
 scop_*.png
+
+# Large scans, downloaded by cmd/fetchmodels
+/models/qilin*
+/models/PortaNigra*
+/models/Porta_Nigra*
+/models/.download-*

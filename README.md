@@ -23,7 +23,7 @@ dependencies are the raw OpenGL bindings (`go-gl/gl`) and window/events
 ## Highlights
 
 - Loads `.obj`/`.mtl`, STL (binary and ASCII) and PLY (binary and ASCII)
-- Handles large scans (the bundled qilin has 677k triangles)
+- Handles large scans (the qilin sample has 677k triangles)
 - Concurrent `.obj` parser, concave and non-coplanar faces, background loading
 - Gamma-correct lighting, normal maps and transparent materials
 - Orbit and free-fly cameras, object translation on all three axes
@@ -86,6 +86,15 @@ make bench      # allocation benchmarks for the hot paths
 make re         # full rebuild
 ```
 
+The large sample scans (qilin and Porta Nigra, about 75 MB) are not part of
+the checkout. Download them once with `make models` or:
+
+```sh
+go run ./cmd/fetchmodels
+```
+
+A shallow clone (`git clone --depth 1`) also skips their old copies in history.
+
 Direct invocation:
 
 ```sh
@@ -138,6 +147,7 @@ Direct invocation:
 
 ```
 cmd/scop/            options, model loading, input, frame loop and drawing
+cmd/fetchmodels/     downloads the large sample scans
 cmd/gentexture/      one-shot generator for models/default_texture.png
 internal/objparser/  .obj/.mtl, STL and PLY loading, ear clipping, UV generation
 internal/mathgl/     vec2/3/4, column-major mat4, perspective, lookAt
@@ -214,6 +224,6 @@ frustum and the frame state. GL behavior needs eyes:
 6. Arrows/`IJKL`/`U`/`O` move the object on all three axes.
 7. `F1`/`F2`/`F11`/`F12` toggle overlay/vsync/fullscreen and save a
    screenshot.
-8. `make run MODEL=models/PortaNigra-from-vertex.obj`, then `T` and `V` —
+8. `make models`, then `make run MODEL=models/PortaNigra-from-vertex.obj`, then `T` and `V` —
    the normal map adds surface relief.
 
