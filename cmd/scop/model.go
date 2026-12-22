@@ -186,14 +186,42 @@ func (a *app) pollLoads() {
 	}
 }
 
-// toggleSmooth flips between flat and vertex normals, building the latter
-// for a mesh that has none.
+// toggleSmooth flips between flat and vertex normals. A mesh that has none
+// gets them computed in the background first.
 func (a *app) toggleSmooth() {
 	if a.mesh.HasNormals {
 		a.smooth = !a.smooth
 		return
 	}
-	objparser.SmoothNormals(a.mesh)
-	a.upload(a.mesh)
-	a.smooth = true
+	if a.smoothing == a.mesh {
+		return // already under way
+	}
+	a.smoothing = a.mesh
+	go func(of *objparser.Mesh) {
+		a.smoothed <- smoothResult{of: of, mesh: smoothCopy(of)}
+	}(a.mesh)
+}
+
+type smoothResult struct {
+	of, mesh *objparser.Mesh
+}
+
+// smoothCopy returns m with generated normals, leaving m itself untouched.
+func smoothCopy(m *objparser.Mesh) *objparser.Mesh {
+	c := *m
+	c.Vertices = slices.Clone(m.Vertices)
+	objparser.SmoothNormals(&c)
+	return &c
+}
+
+// pollSmoothing swaps in finished normals, unless the model changed since.
+func (a *app) pollSmoothing() {
+	select {
+	case res := <-a.smoothed:
+		if res.of == a.mesh {
+			a.upload(res.mesh)
+			a.smooth = true
+		}
+	default:
+	}
 }

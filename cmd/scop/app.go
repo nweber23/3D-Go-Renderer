@@ -47,6 +47,9 @@ type app struct {
 	errText  []byte // last load failure, shown until errUntil
 	errUntil float64
 
+	smoothed  chan smoothResult
+	smoothing *objparser.Mesh // mesh whose normals are being computed
+
 	loads   chan loadResult // models parsed in the background
 	loadSeq int             // newest request; older results are not shown
 	pending string          // path being loaded, "" when idle
@@ -92,6 +95,7 @@ func run(opts options) error {
 		win:       win,
 		input:     window.Attach(win.Handle()),
 		loads:     make(chan loadResult),
+		smoothed:  make(chan smoothResult),
 		texCache:  make(map[texKey]uint32),
 		models:    playlist{paths: opts.models},
 		modelPath: opts.models[0],
@@ -119,6 +123,7 @@ func run(opts options) error {
 		dt := a.tick()
 		a.handleInput(dt)
 		a.pollLoads()
+		a.pollSmoothing()
 		a.fade.step(dt)
 		a.stats.add(dt, opts.debug)
 		a.draw()
