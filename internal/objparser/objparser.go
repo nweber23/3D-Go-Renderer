@@ -6,6 +6,7 @@ package objparser
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -57,13 +58,7 @@ func ParseOBJ(path string) (*Mesh, error) {
 	if err != nil {
 		return nil, fmt.Errorf("objparser: %w", err)
 	}
-	dir := path
-	if i := strings.LastIndexByte(path, '/'); i >= 0 {
-		dir = path[:i]
-	} else {
-		dir = "."
-	}
-	return parseOBJBytes(data, dir)
+	return parseOBJBytes(data, filepath.Dir(path))
 }
 
 // builder accumulates parser state for one .obj file.

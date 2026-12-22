@@ -196,3 +196,19 @@ func TestParseSuppliedModels(t *testing.T) {
 		}
 	}
 }
+
+// Drag-and-drop on Windows hands over backslash paths; the .mtl next to the
+// model must still be found.
+func TestParseNativePathFindsMTL(t *testing.T) {
+	path, err := filepath.Abs("../../models/42.obj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := ParseOBJ(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ns := m.Groups[0].Material.Ns; !nearEqF(ns, 96.078431) {
+		t.Errorf("Ns = %v, want 96.078431 (mtl not loaded)", ns)
+	}
+}
