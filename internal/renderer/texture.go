@@ -58,3 +58,6 @@ func flipVertical(img *image.RGBA) {
 		copy(bot, tmp)
 	}
 }
+
+// DeleteTexture frees a texture created by LoadTexture.
+func DeleteTexture(tex uint32) { gl.DeleteTextures(1, &tex) }

@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"path/filepath"
+	"slices"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
 
@@ -45,7 +46,20 @@ func (a *app) load(m *objparser.Mesh) {
 			}
 		}
 	}
+	a.releaseTextures()
 	a.win.Handle().SetTitle("scop - " + filepath.Base(a.modelPath))
+}
+
+// releaseTextures frees every texture the current model does not use.
+func (a *app) releaseTextures() {
+	for path, t := range a.texCache {
+		if t != a.fallbackTex && !slices.Contains(a.groupTex, t) {
+			if t != 0 {
+				renderer.DeleteTexture(t)
+			}
+			delete(a.texCache, path)
+		}
+	}
 }
 
 // upload replaces the GPU buffers with m's.
