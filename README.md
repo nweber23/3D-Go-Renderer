@@ -22,10 +22,10 @@ dependencies are the raw OpenGL bindings (`go-gl/gl`) and window/events
 
 ## Highlights
 
-- Loads `.obj`/`.mtl`, STL (binary and ASCII) and PLY (binary and ASCII)
+- Loads `.obj`/`.mtl`, glTF/GLB, STL (binary and ASCII) and PLY (binary and ASCII)
 - Handles large scans (the qilin sample has 677k triangles)
 - Concurrent `.obj` parser, concave and non-coplanar faces, background loading
-- Gamma-correct lighting, normal maps and transparent materials
+- Gamma-correct movable light, normal maps, transparent and cut-out materials
 - Orbit and free-fly cameras, object translation on all three axes
 - Smooth color ↔ texture crossfade, wireframe overlay, normals and UV-checker views
 - Generated smooth normals, `-up` axis fix for Z-up scans, runtime model switching and drag-and-drop
@@ -59,7 +59,7 @@ dependencies are the raw OpenGL bindings (`go-gl/gl`) and window/events
 | Texture on key press with soft transition | `T`, 0.4 s smoothstep crossfade |
 | Bonus: concave / non-coplanar faces (raw teapot) | ear clipping on the Newell-normal plane |
 | Bonus: texture not stretched | auto-UV picks planar, cylindrical or spherical; seams split |
-| Extras | smooth and mapped normals, transparency, STL/PLY, wireframe, fly camera, multi-model, drag-and-drop, screenshots, GIF recording |
+| Extras | smooth and mapped normals, transparency, glTF/STL/PLY, wireframe, fly camera, multi-model, drag-and-drop, screenshots, GIF recording |
 
 ## Build & run
 
@@ -98,7 +98,7 @@ A shallow clone (`git clone --depth 1`) also skips their old copies in history.
 Direct invocation:
 
 ```sh
-./scop [flags] [model ...]     # .obj, .stl or .ply
+./scop [flags] [model ...]     # .obj, .gltf, .glb, .stl or .ply
 ```
 
 | Flag | Default | Meaning |
@@ -132,6 +132,7 @@ Direct invocation:
 | `N` | cycle shading: faces / normals / UV checker |
 | `M` | toggle smooth / flat normals (smooth normals are generated on first use) |
 | `V` | toggle normal maps |
+| `,` `.` / `[` `]` | move the light around the model / up and down |
 | `Tab` | next model when several are given on the command line |
 | drop a model file on the window | load it at runtime |
 | `P` | pause / resume rotation |
@@ -143,6 +144,20 @@ Direct invocation:
 | `F12` | screenshot to timestamped PNG |
 | `Esc` | quit |
 
+## Formats
+
+| Format | What is read | Not supported |
+|---|---|---|
+| `.obj` + `.mtl` | positions, UVs, normals, polygons, materials, color and normal maps | curves, lines, points |
+| `.gltf` / `.glb` | the default scene, node transforms, base color, color and normal maps, alpha blending | animation, skins, extensions that are required, sparse accessors |
+| `.stl` | binary and ASCII triangles | |
+| `.ply` | ASCII and binary vertices, normals, UVs, faces | vertex colors, point clouds |
+
+## Releases
+
+Pushing a `v*` tag builds Linux, Windows and macOS (Apple silicon) binaries and
+attaches them to a GitHub release.
+
 ## Architecture
 
 ```
@@ -150,7 +165,7 @@ cmd/scop/            options, model loading, input, frame loop and drawing
 cmd/fetchmodels/     downloads the large sample scans
 cmd/makegif/         turns recorded frames into the README GIFs
 cmd/gentexture/      one-shot generator for models/default_texture.png
-internal/objparser/  .obj/.mtl, STL and PLY loading, ear clipping, UV generation
+internal/objparser/  .obj/.mtl, glTF, STL and PLY loading, ear clipping, UV generation
 internal/mathgl/     vec2/3/4, column-major mat4, perspective, lookAt
 internal/renderer/   shaders, VAO/VBO/EBO, textures, overlay, frustum, screenshot
 internal/camera/     orbit + free-fly camera state (pure math, no GL)
@@ -199,19 +214,31 @@ Notable implementation choices:
   index ints per line-aligned chunk; a sequential replay resolves
   position-dependent state (negative indices, `usemtl` scope) so output
   is deterministic and identical to the sequential reference
-  (teapot: 9.9 ms → 7.0 ms, race-clean).
+  (teapot: 3.1 ms → 2.6 ms on a 16-thread machine, race-clean). Large
+  files gain more.
 - Zero steady-state heap allocations in the render loop (measured
-  0.06 allocs/frame with `-debug`; the residual is the debug log line).
+  0.03 allocs/frame with `-debug`; the residual is the debug log line).
   Math and frustum hot paths benchmark at 0 B/op.
 - Frustum culling: Gribb–Hartmann plane extraction + positive-vertex AABB
   test against the model's world-space bounding box.
 - FPS overlay renders from a hand-drawn 8×8 bitmap font atlas with a
   preallocated dynamic vertex buffer.
 
+## Render tests
+
+CI renders a handful of frames on a virtual display and compares them with the
+images in `cmd/scop/testdata`. Locally (needs a display):
+
+```sh
+SCOP_RENDER_TEST=1 go test -run Render ./cmd/scop
+```
+
+Add `SCOP_UPDATE_GOLDEN=1` to accept an intended visual change.
+
 ## Manual GL verification checklist
 
 Unit tests cover the parser, triangulation, UV generation, math, camera,
-frustum and the frame state. GL behavior needs eyes:
+frustum and the frame state. What the render tests do not reach needs eyes:
 
 1. `make run` — 42 logo spins around its central vertical axis,
    grayscale faces distinguishable, perspective correct.
