@@ -1,0 +1,91 @@
+package main
+
+import (
+	"log"
+	"runtime"
+	"strconv"
+
+	"scop/internal/mathgl"
+)
+
+// Frame state that needs no GL, so it can be unit tested.
+
+const fadeDuration = 0.4 // seconds for the color <-> texture crossfade
+
+// fader eases the color/texture blend toward its target.
+type fader struct {
+	mix, target float32 // 0 = flat color, 1 = textured
+}
+
+func (f *fader) toggle() { f.target = 1 - f.target }
+
+func (f *fader) step(dt float32) {
+	d := dt / fadeDuration
+	if f.mix < f.target {
+		f.mix = min(f.mix+d, f.target)
+	} else {
+		f.mix = max(f.mix-d, f.target)
+	}
+}
+
+// value is the smoothstepped blend handed to the shader.
+func (f *fader) value() float32 { return f.mix * f.mix * (3 - 2*f.mix) }
+
+// frameStats aggregates frame timings into the overlay text.
+type frameStats struct {
+	frames     int
+	accum      float64
+	culled     int
+	text       []byte // reused: no per-frame allocations
+	memStats   runtime.MemStats
+	lastAllocs uint64
+}
+
+// add counts one frame and refreshes the readout twice a second.
+func (s *frameStats) add(dt float32, debug bool) {
+	s.frames++
+	s.accum += float64(dt)
+	if s.accum < 0.5 {
+		return
+	}
+	avgMs := s.accum / float64(s.frames) * 1000
+	fps := int64(float64(s.frames)/s.accum + 0.5)
+	s.text = append(s.text[:0], "FPS "...)
+	s.text = strconv.AppendInt(s.text, fps, 10)
+	s.text = append(s.text, " / "...)
+	s.text = strconv.AppendFloat(s.text, avgMs, 'f', 2, 64)
+	s.text = append(s.text, "ms"...)
+	if debug {
+		runtime.ReadMemStats(&s.memStats)
+		allocs := float64(s.memStats.Mallocs-s.lastAllocs) / float64(s.frames)
+		s.lastAllocs = s.memStats.Mallocs
+		log.Printf("frames=%d avg=%.3fms fps=%d culled=%d allocs/frame=%.2f",
+			s.frames, avgMs, fps, s.culled, allocs)
+	}
+	s.frames, s.accum, s.culled = 0, 0, 0
+}
+
+// worldAABB transforms a local-space bounding box through the model matrix
+// and returns the world-space box enclosing all eight corners.
+func worldAABB(model *mathgl.Mat4, bmin, bmax mathgl.Vec3) (mathgl.Vec3, mathgl.Vec3) {
+	var wmin, wmax mathgl.Vec3
+	for c := 0; c < 8; c++ {
+		corner := mathgl.Vec4{bmin[0], bmin[1], bmin[2], 1}
+		for a := 0; a < 3; a++ {
+			if c&(1<<a) != 0 {
+				corner[a] = bmax[a]
+			}
+		}
+		w := model.MulVec4(corner)
+		if c == 0 {
+			wmin = mathgl.Vec3{w[0], w[1], w[2]}
+			wmax = wmin
+			continue
+		}
+		for a := 0; a < 3; a++ {
+			wmin[a] = min(wmin[a], w[a])
+			wmax[a] = max(wmax[a], w[a])
+		}
+	}
+	return wmin, wmax
+}
