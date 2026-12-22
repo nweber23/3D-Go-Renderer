@@ -5,7 +5,7 @@ out=docs/media; tmp=$(mktemp -d); mkdir -p $out
 rec() { # name, scop args...
   n=$1; shift
   ./scop -width 640 -height 640 -vsync=false -record $tmp/$n -frames 120 "$@" >/dev/null 2>&1
-  go run ./cmd/makegif -width 320 -fps 12 -colors 64 $tmp/$n $out/$n.gif
+  go run ./cmd/makegif -width 320 -fps 12 -colors 256 $tmp/$n $out/$n.gif
 }
 rec logo_texture -speed 2 models/42.obj
 rec teapot_wire -speed 1.5 -wireframe-start models/teapot.obj
