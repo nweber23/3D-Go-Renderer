@@ -24,3 +24,19 @@ func TestSmoothNormalsWeldsSeams(t *testing.T) {
 		}
 	}
 }
+
+func TestPartialNormalsAreFilled(t *testing.T) {
+	m, err := parseOBJBytes([]byte("v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\n"+
+		"vn 0 0 -1\nf 1//1 2//1 3//1\nf 1 2 4\n"), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, v := range m.Vertices {
+		if v.Normal.Len() == 0 {
+			t.Errorf("vertex %d has a zero normal", i)
+		}
+	}
+	if got := m.Vertices[0].Normal; got != (mathgl.Vec3{0, 0, -1}) {
+		t.Errorf("file normal overwritten: %v", got)
+	}
+}

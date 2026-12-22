@@ -98,6 +98,11 @@ func (b *builder) finish() (*Mesh, error) {
 		return nil, fmt.Errorf("objparser: no renderable faces found")
 	}
 	b.computeBBox()
+	// A file may give normals for only some faces; fill in the rest so
+	// those do not shade with a zero vector.
+	if b.mesh.HasNormals {
+		fillNormals(&b.mesh)
+	}
 	return &b.mesh, nil
 }
 
