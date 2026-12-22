@@ -18,6 +18,22 @@ import (
 
 const sourceFPS = 30 // the fixed timestep of scop -record
 
+// ditherSpread is how far, in color levels, ordered dithering may push a
+// pixel. The pattern is fixed in place, so still areas stay still.
+const ditherSpread = 20
+
+var bayer = [4][4]int{{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}}
+
+// dither offsets a color by the threshold for its position.
+func dither(p []uint8, x, y int) [3]uint8 {
+	d := (2*bayer[y&3][x&3] - 15) * ditherSpread / 32
+	var out [3]uint8
+	for c := range out {
+		out[c] = uint8(min(max(int(p[c])+d, 0), 255))
+	}
+	return out
+}
+
 func main() {
 	log.SetFlags(0)
 	width := flag.Int("width", 320, "output width in pixels")
@@ -107,16 +123,25 @@ func animate(frames []*image.RGBA, fps, colors int) *gif.GIF {
 
 	anim := &gif.GIF{}
 	cache := map[[3]uint8]uint8{}
+	nearest := func(c [3]uint8) uint8 {
+		idx, ok := cache[c]
+		if !ok {
+			idx = uint8(palette[:clear].Index(color.RGBA{c[0], c[1], c[2], 255}))
+			cache[c] = idx
+		}
+		return idx
+	}
 	var shown []uint8
 	for n, frame := range frames {
 		img := image.NewPaletted(frame.Rect, palette)
 		for i := range img.Pix {
 			p := frame.Pix[i*4:]
 			key := [3]uint8{p[0], p[1], p[2]}
-			idx, ok := cache[key]
-			if !ok {
-				idx = uint8(palette[:clear].Index(color.RGBA{p[0], p[1], p[2], 255}))
-				cache[key] = idx
+			idx := nearest(key)
+			// Colors the palette holds exactly, such as the background,
+			// are left clean.
+			if c := palette[idx].(color.RGBA); c.R != key[0] || c.G != key[1] || c.B != key[2] {
+				idx = nearest(dither(p, i%img.Stride, i/img.Stride))
 			}
 			img.Pix[i] = idx
 		}
