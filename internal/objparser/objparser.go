@@ -170,6 +170,14 @@ func (b *builder) parseLine(line string, lineNo int, dir string) error {
 	return nil
 }
 
+func parseFloat(fields []string) (float32, bool) {
+	if len(fields) < 1 {
+		return 0, false
+	}
+	f, err := strconv.ParseFloat(fields[0], 32)
+	return float32(f), err == nil
+}
+
 func parseVec3(fields []string) (mathgl.Vec3, bool) {
 	if len(fields) < 3 {
 		return mathgl.Vec3{}, false

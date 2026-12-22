@@ -2,7 +2,6 @@ package objparser
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 )
 
@@ -62,8 +61,8 @@ func parseMTL(data []byte, dir string) (map[string]Material, error) {
 				warn(lineNo, "malformed Ks %q", line)
 			}
 		case "Ns":
-			if f, err := strconv.ParseFloat(fields[1], 32); err == nil {
-				cur.Ns = float32(f)
+			if f, ok := parseFloat(fields[1:]); ok {
+				cur.Ns = f
 			} else {
 				warn(lineNo, "malformed Ns %q", line)
 			}

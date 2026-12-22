@@ -107,3 +107,13 @@ func TestParseMissingMTLFallsBack(t *testing.T) {
 		t.Errorf("group range = %d+%d", g.IndexOffset, g.IndexCount)
 	}
 }
+
+func TestParseMTLBareDirectives(t *testing.T) {
+	mats, err := parseMTL([]byte("newmtl a\nNs\nKd\nKs\nKa\nmap_Kd\n"), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := mats["a"].Ns; got != DefaultMaterial().Ns {
+		t.Errorf("Ns = %v, want the default", got)
+	}
+}
