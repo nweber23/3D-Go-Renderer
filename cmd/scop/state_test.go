@@ -65,3 +65,13 @@ func TestUpRotation(t *testing.T) {
 		t.Error("want an error for an unknown axis")
 	}
 }
+
+func TestSortBackToFront(t *testing.T) {
+	centers := []mathgl.Vec3{{0, 0, 1}, {0, 0, -5}, {0, 0, 3}}
+	order := []int{0, 1, 2}
+	m := mathgl.Identity()
+	sortBackToFront(order, centers, &m, mathgl.Vec3{0, 0, 10})
+	if order[0] != 1 || order[1] != 0 || order[2] != 2 {
+		t.Errorf("order = %v, want [1 0 2]", order)
+	}
+}

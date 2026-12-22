@@ -10,6 +10,7 @@ uniform vec3 viewPos;     // camera eye, world space
 uniform vec3 matKd;       // material diffuse (tints the grayscale scheme)
 uniform vec3 matKs;       // material specular
 uniform float matNs;      // specular exponent
+uniform float opacity;    // material d; 1 is opaque
 uniform sampler2D tex;
 uniform float mixFactor;    // 0 = flat color, 1 = textured (smoothstepped)
 uniform int shadeMode;      // 0 faces, 1 normals, 2 uv checker
@@ -20,7 +21,7 @@ out vec4 fragColor;
 // Lighting is computed in linear light; colors authored for the screen are
 // decoded on the way in and the result is re-encoded on the way out.
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
-vec4 encode(vec3 c) { return vec4(pow(c, vec3(1.0 / 2.2)), 1.0); }
+vec4 encode(vec3 c) { return vec4(pow(c, vec3(1.0 / 2.2)), opacity); }
 
 void main() {
     if (wireframePass == 1) {
@@ -47,7 +48,7 @@ void main() {
     // distinguishable; scaled by 1/0.64 so the default gray keeps the
     // original brightness.
     if (shadeMode == 1) {
-        fragColor = vec4(n * 0.5 + 0.5, 1.0);
+        fragColor = vec4(n * 0.5 + 0.5, opacity);
         return;
     }
     if (shadeMode == 2) {

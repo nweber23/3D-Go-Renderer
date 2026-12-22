@@ -38,6 +38,7 @@ type app struct {
 	mesh      *objparser.Mesh
 	glMesh    *renderer.GLMesh
 	groupTex  []uint32
+	blended   []int // indices of the transparent groups
 	modelPath string
 	models    playlist
 	dropped   []string

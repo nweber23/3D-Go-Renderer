@@ -17,6 +17,7 @@ type GLMesh struct {
 	BBoxMin       mathgl.Vec3
 	BBoxMax       mathgl.Vec3
 	HasNormals    bool
+	Centers       []mathgl.Vec3 // per group, for back-to-front sorting
 }
 
 // UploadMesh interleaves the parsed mesh as pos(3)+normal(3)+uv(2) floats
@@ -37,6 +38,7 @@ func UploadMesh(m *objparser.Mesh) *GLMesh {
 		BBoxMin:    m.BBoxMin,
 		BBoxMax:    m.BBoxMax,
 		HasNormals: m.HasNormals,
+		Centers:    groupCenters(m),
 	}
 	gl.GenVertexArrays(1, &g.vao)
 	gl.GenBuffers(1, &g.vbo)
@@ -98,4 +100,23 @@ func (g *GLMesh) Delete() {
 	gl.DeleteBuffers(1, &g.vbo)
 	gl.DeleteBuffers(1, &g.ebo)
 	gl.DeleteVertexArrays(1, &g.vao)
+}
+
+// groupCenters returns the center of each group's bounding box.
+func groupCenters(m *objparser.Mesh) []mathgl.Vec3 {
+	centers := make([]mathgl.Vec3, len(m.Groups))
+	for g, grp := range m.Groups {
+		var lo, hi mathgl.Vec3
+		for n, idx := range m.Indices[grp.IndexOffset : grp.IndexOffset+grp.IndexCount] {
+			p := m.Vertices[idx].Pos
+			if n == 0 {
+				lo, hi = p, p
+			}
+			for a := range 3 {
+				lo[a], hi[a] = min(lo[a], p[a]), max(hi[a], p[a])
+			}
+		}
+		centers[g] = lo.Add(hi).Scale(0.5)
+	}
+	return centers
 }

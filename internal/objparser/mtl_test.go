@@ -117,3 +117,15 @@ func TestParseMTLBareDirectives(t *testing.T) {
 		t.Errorf("Ns = %v, want the default", got)
 	}
 }
+
+func TestParseMTLOpacity(t *testing.T) {
+	mats, err := parseMTL([]byte("newmtl a\nd 0.25\nnewmtl b\nTr 0.25\nnewmtl c\nd 7\nnewmtl e\n"), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]float32{"a": 0.25, "b": 0.75, "c": 1, "e": 1} {
+		if got := mats[name].Opacity; got != want {
+			t.Errorf("%s: opacity = %v, want %v", name, got, want)
+		}
+	}
+}

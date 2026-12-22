@@ -50,7 +50,7 @@ func (a *app) draw() {
 		s.SetInt("tex", 0)
 		s.SetInt("shadeMode", a.shadeMode)
 		gl.ActiveTexture(gl.TEXTURE0)
-		a.drawMesh()
+		a.drawMesh(&model)
 	} else {
 		a.stats.culled++
 	}
@@ -60,17 +60,17 @@ func (a *app) draw() {
 	}
 }
 
-func (a *app) drawMesh() {
+func (a *app) drawMesh(model *mathgl.Mat4) {
 	a.glMesh.Bind()
 	if !a.wireframe {
-		a.drawGroups()
+		a.drawGroups(model)
 		return
 	}
 	// Solid pass pushed back slightly so the line pass on top cannot
 	// z-fight with it.
 	gl.Enable(gl.POLYGON_OFFSET_FILL)
 	gl.PolygonOffset(1, 1)
-	a.drawGroups()
+	a.drawGroups(model)
 	gl.Disable(gl.POLYGON_OFFSET_FILL)
 
 	gl.PolygonMode(gl.FRONT_AND_BACK, gl.LINE)
@@ -79,22 +79,43 @@ func (a *app) drawMesh() {
 	gl.PolygonMode(gl.FRONT_AND_BACK, gl.FILL)
 }
 
-// drawGroups renders each material group with its uniforms and texture.
-// Groups are sorted by texture at parse time, so rebinds are minimal.
-func (a *app) drawGroups() {
+// drawGroups renders the opaque material groups, then blends the transparent
+// ones over them from back to front without writing depth.
+func (a *app) drawGroups(model *mathgl.Mat4) {
 	a.shader.SetInt("wireframePass", 0)
 	bound := ^uint32(0)
 	for i := range a.glMesh.Groups {
-		mat := &a.glMesh.Groups[i].Material
-		a.shader.SetVec3("matKd", mat.Kd)
-		a.shader.SetVec3("matKs", mat.Ks)
-		a.shader.SetFloat("matNs", mat.Ns)
-		if a.groupTex[i] != bound {
-			gl.BindTexture(gl.TEXTURE_2D, a.groupTex[i])
-			bound = a.groupTex[i]
+		if a.glMesh.Groups[i].Material.Opacity >= 1 {
+			a.drawGroup(i, &bound)
 		}
-		a.glMesh.DrawGroup(i)
 	}
+	if len(a.blended) == 0 {
+		return
+	}
+	sortBackToFront(a.blended, a.glMesh.Centers, model, a.cam.Eye())
+	gl.Enable(gl.BLEND)
+	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+	gl.DepthMask(false)
+	for _, i := range a.blended {
+		a.drawGroup(i, &bound)
+	}
+	gl.DepthMask(true)
+	gl.Disable(gl.BLEND)
+}
+
+// drawGroup sets one group's uniforms and texture and draws it. Groups are
+// sorted by texture at parse time, so rebinds are rare.
+func (a *app) drawGroup(i int, bound *uint32) {
+	mat := &a.glMesh.Groups[i].Material
+	a.shader.SetVec3("matKd", mat.Kd)
+	a.shader.SetVec3("matKs", mat.Ks)
+	a.shader.SetFloat("matNs", mat.Ns)
+	a.shader.SetFloat("opacity", mat.Opacity)
+	if a.groupTex[i] != *bound {
+		gl.BindTexture(gl.TEXTURE_2D, a.groupTex[i])
+		*bound = a.groupTex[i]
+	}
+	a.glMesh.DrawGroup(i)
 }
 
 func b2i(b bool) int32 {

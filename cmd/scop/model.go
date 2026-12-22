@@ -93,6 +93,12 @@ func (a *app) load(m *objparser.Mesh, images map[string]*image.RGBA) {
 			}
 		}
 	}
+	a.blended = a.blended[:0]
+	for i, g := range m.Groups {
+		if g.Material.Opacity < 1 {
+			a.blended = append(a.blended, i)
+		}
+	}
 	a.releaseTextures()
 	a.setTitle()
 }

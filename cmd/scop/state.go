@@ -1,8 +1,10 @@
 package main
 
 import (
+	"cmp"
 	"log"
 	"runtime"
+	"slices"
 	"strconv"
 
 	"scop/internal/mathgl"
@@ -63,6 +65,18 @@ func (s *frameStats) add(dt float32, debug bool) {
 			s.frames, avgMs, fps, s.culled, allocs)
 	}
 	s.frames, s.accum, s.culled = 0, 0, 0
+}
+
+// sortBackToFront orders transparent group indices farthest first, so that
+// blending composes correctly. It does not allocate.
+func sortBackToFront(order []int, centers []mathgl.Vec3, model *mathgl.Mat4, eye mathgl.Vec3) {
+	dist := func(i int) float32 {
+		c := centers[i]
+		w := model.MulVec4(mathgl.Vec4{c[0], c[1], c[2], 1})
+		d := mathgl.Vec3{w[0], w[1], w[2]}.Sub(eye)
+		return d.Dot(d)
+	}
+	slices.SortFunc(order, func(a, b int) int { return cmp.Compare(dist(b), dist(a)) })
 }
 
 // worldAABB transforms a local-space bounding box through the model matrix

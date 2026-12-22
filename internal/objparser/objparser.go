@@ -28,7 +28,8 @@ type Material struct {
 	Name       string
 	Ka, Kd, Ks mathgl.Vec3
 	Ns         float32
-	MapKd      string // path resolved relative to the .mtl directory; "" if none
+	Opacity    float32 // 1 is opaque; from d, or 1-Tr
+	MapKd      string  // path resolved relative to the .mtl directory; "" if none
 }
 
 // Group is a contiguous index range drawn with a single material.
@@ -393,6 +394,8 @@ func DefaultMaterial() Material {
 		Kd:   mathgl.Vec3{0.64, 0.64, 0.64},
 		Ks:   mathgl.Vec3{0.5, 0.5, 0.5},
 		Ns:   32,
+
+		Opacity: 1,
 	}
 }
 
