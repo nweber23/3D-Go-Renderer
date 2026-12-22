@@ -164,7 +164,7 @@ func (b *builder) parseLine(line string, lineNo int, dir string) error {
 	case "f":
 		return b.parseFace(fields[1:], lineNo)
 	case "mtllib":
-		for _, name := range fields[1:] {
+		for _, name := range b.libraryNames(line, fields, dir) {
 			data, err := b.readFile(dir + "/" + name)
 			if err != nil {
 				b.warnings++
@@ -183,10 +183,10 @@ func (b *builder) parseLine(line string, lineNo int, dir string) error {
 		}
 	case "usemtl":
 		if len(fields) >= 2 {
-			b.current = fields[1]
+			b.current = restOfLine(line)
 		}
-	case "o", "g", "s":
-		// object/group/smoothing names are irrelevant to rendering.
+	case "o", "g", "s", "l", "p", "vp":
+		// Names, smoothing groups, lines and points are not rendered.
 	default:
 		b.warnings++
 		warn(lineNo, "unknown directive %q", fields[0])
@@ -417,4 +417,30 @@ func (b *builder) computeBBox() {
 		}
 	}
 	b.mesh.BBoxMin, b.mesh.BBoxMax = min, max
+}
+
+// restOfLine returns everything after the directive, keeping inner spaces.
+func restOfLine(line string) string {
+	_, rest := cutField(line)
+	return rest
+}
+
+// cutField splits s at its first run of blanks.
+func cutField(s string) (field, rest string) {
+	if i := strings.IndexAny(s, " \t"); i >= 0 {
+		return s[:i], strings.TrimLeft(s[i:], " \t")
+	}
+	return s, ""
+}
+
+// libraryNames reads an mtllib line, which either lists several files or
+// names a single one containing spaces.
+func (b *builder) libraryNames(line string, fields []string, dir string) []string {
+	if len(fields) > 2 {
+		whole := restOfLine(line)
+		if _, err := b.readFile(dir + "/" + whole); err == nil {
+			return []string{whole}
+		}
+	}
+	return fields[1:]
 }

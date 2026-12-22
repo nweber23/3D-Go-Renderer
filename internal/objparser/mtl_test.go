@@ -139,3 +139,32 @@ func TestParseMTLNormalMap(t *testing.T) {
 		t.Errorf("MapBump = %q, %q", mats["a"].MapBump, mats["b"].MapBump)
 	}
 }
+
+func TestNamesWithSpaces(t *testing.T) {
+	mats, err := parseMTL([]byte("newmtl old brick\nmap_Kd -s 2 2 -clamp on my textures\\red brick.png\n"+
+		"map_Bump -bm 0.5 n map.png\n"), "dir")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := mats["old brick"]
+	if m.MapKd != "dir/my textures/red brick.png" || m.MapBump != "dir/n map.png" {
+		t.Errorf("maps = %q, %q", m.MapKd, m.MapBump)
+	}
+}
+
+func TestOBJNamesWithSpaces(t *testing.T) {
+	b := newBuilder()
+	b.readFile = func(name string) ([]byte, error) {
+		if name != "./my lib.mtl" {
+			return nil, os.ErrNotExist
+		}
+		return []byte("newmtl old brick\nNs 7\n"), nil
+	}
+	m, err := b.parseBytes([]byte("mtllib my lib.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nl 1 2\nusemtl old brick\nf 1 2 3\n"), ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Groups[0].Material.Ns; got != 7 || b.warnings != 0 {
+		t.Errorf("Ns = %v with %d warnings", got, b.warnings)
+	}
+}
