@@ -4,12 +4,6 @@ package shaders
 
 import _ "embed"
 
-//go:embed basic.vert
-var BasicVert string
-
-//go:embed basic.frag
-var BasicFrag string
-
 //go:embed scop.vert
 var ScopVert string
 
