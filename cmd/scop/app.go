@@ -48,6 +48,10 @@ type app struct {
 	loadSeq int             // newest request; older results are not shown
 	pending string          // path being loaded, "" when idle
 
+	// Matrices live here because passing a local to GL would move it to the
+	// heap on every frame.
+	model, view, proj mathgl.Mat4
+
 	cam       *camera.Camera
 	offset    mathgl.Vec3 // object translation from IJKL/arrows/UO
 	angle     float32

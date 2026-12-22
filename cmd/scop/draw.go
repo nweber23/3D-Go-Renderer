@@ -26,23 +26,23 @@ func (a *app) draw() {
 	fbW, fbH := a.win.FramebufferSize()
 	gl.Viewport(0, 0, int32(fbW), int32(fbH))
 	aspect := float32(fbW) / float32(max(fbH, 1))
-	proj := mathgl.Perspective(math.Pi/4, aspect, 0.01*a.maxExtent, 100*a.maxExtent)
-	view := a.cam.View()
-	model := a.modelMatrix()
+	a.proj = mathgl.Perspective(math.Pi/4, aspect, 0.01*a.maxExtent, 100*a.maxExtent)
+	a.view = a.cam.View()
+	a.model = a.modelMatrix()
 
 	gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 
 	// Frustum-cull the model's world-space bounding box.
-	pv := proj.Mul(view)
+	pv := a.proj.Mul(a.view)
 	var planes [6]mathgl.Vec4
 	renderer.ExtractFrustum(&pv, &planes)
-	wmin, wmax := worldAABB(&model, a.glMesh.BBoxMin, a.glMesh.BBoxMax)
+	wmin, wmax := worldAABB(&a.model, a.glMesh.BBoxMin, a.glMesh.BBoxMax)
 	if renderer.AABBVisible(&planes, wmin, wmax) {
 		s := a.shader
 		s.Use()
-		s.SetMat4("model", &model)
-		s.SetMat4("view", &view)
-		s.SetMat4("proj", &proj)
+		s.SetMat4("model", &a.model)
+		s.SetMat4("view", &a.view)
+		s.SetMat4("proj", &a.proj)
 		s.SetInt("hasNormals", b2i(a.smooth))
 		s.SetVec3("lightDir", lightDir)
 		s.SetVec3("viewPos", a.cam.Eye())
@@ -51,7 +51,7 @@ func (a *app) draw() {
 		s.SetInt("normalMap", 1)
 		s.SetInt("shadeMode", a.shadeMode)
 		gl.ActiveTexture(gl.TEXTURE0)
-		a.drawMesh(&model)
+		a.drawMesh()
 	} else {
 		a.stats.culled++
 	}
@@ -61,17 +61,17 @@ func (a *app) draw() {
 	}
 }
 
-func (a *app) drawMesh(model *mathgl.Mat4) {
+func (a *app) drawMesh() {
 	a.glMesh.Bind()
 	if !a.wireframe {
-		a.drawGroups(model)
+		a.drawGroups()
 		return
 	}
 	// Solid pass pushed back slightly so the line pass on top cannot
 	// z-fight with it.
 	gl.Enable(gl.POLYGON_OFFSET_FILL)
 	gl.PolygonOffset(1, 1)
-	a.drawGroups(model)
+	a.drawGroups()
 	gl.Disable(gl.POLYGON_OFFSET_FILL)
 
 	gl.PolygonMode(gl.FRONT_AND_BACK, gl.LINE)
@@ -82,7 +82,7 @@ func (a *app) drawMesh(model *mathgl.Mat4) {
 
 // drawGroups renders the opaque material groups, then blends the transparent
 // ones over them from back to front without writing depth.
-func (a *app) drawGroups(model *mathgl.Mat4) {
+func (a *app) drawGroups() {
 	a.shader.SetInt("wireframePass", 0)
 	bound := ^uint32(0)
 	for i := range a.glMesh.Groups {
@@ -93,7 +93,7 @@ func (a *app) drawGroups(model *mathgl.Mat4) {
 	if len(a.blended) == 0 {
 		return
 	}
-	sortBackToFront(a.blended, a.glMesh.Centers, model, a.cam.Eye())
+	sortBackToFront(a.blended, a.glMesh.Centers, &a.model, a.cam.Eye())
 	gl.Enable(gl.BLEND)
 	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
 	gl.DepthMask(false)
