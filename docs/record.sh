@@ -1,12 +1,11 @@
 #!/bin/sh
-# Regenerates the README GIFs: ./docs/record.sh  (needs a display + ffmpeg)
+# Regenerates the README GIFs: ./docs/record.sh  (needs a display)
 set -e
 out=docs/media; tmp=$(mktemp -d); mkdir -p $out
 rec() { # name, scop args...
   n=$1; shift
   ./scop -width 640 -height 640 -vsync=false -record $tmp/$n -frames 120 "$@" >/dev/null 2>&1
-  ffmpeg -loglevel error -y -framerate 30 -i $tmp/$n/f%04d.png \
-    -vf "fps=12,scale=320:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" $out/$n.gif
+  go run ./cmd/makegif -width 320 -fps 12 -colors 64 $tmp/$n $out/$n.gif
 }
 rec logo_texture -speed 2 models/42.obj
 rec teapot_wire -speed 1.5 -wireframe-start models/teapot.obj

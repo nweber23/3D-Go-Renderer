@@ -46,7 +46,7 @@ dependencies are the raw OpenGL bindings (`go-gl/gl`) and window/events
   </tr>
 </table>
 
-<sub>Clips are rendered by the program itself (`-record`); regenerate with `make gifs` (needs a display and `ffmpeg`).</sub>
+<sub>Clips are rendered by the program itself (`-record`); regenerate with `make gifs` (needs a display).</sub>
 
 ## Subject checklist
 
@@ -148,6 +148,7 @@ Direct invocation:
 ```
 cmd/scop/            options, model loading, input, frame loop and drawing
 cmd/fetchmodels/     downloads the large sample scans
+cmd/makegif/         turns recorded frames into the README GIFs
 cmd/gentexture/      one-shot generator for models/default_texture.png
 internal/objparser/  .obj/.mtl, STL and PLY loading, ear clipping, UV generation
 internal/mathgl/     vec2/3/4, column-major mat4, perspective, lookAt
