@@ -1,6 +1,6 @@
 NAME  := scop
 GO    := go
-BIN   := $(NAME)
+BIN   := $(NAME)$(shell $(GO) env GOEXE)
 MODEL ?= models/42.obj
 
 all: build
