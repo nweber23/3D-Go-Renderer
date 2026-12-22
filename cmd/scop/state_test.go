@@ -81,3 +81,15 @@ func TestLoadFailureMessage(t *testing.T) {
 		t.Errorf("message = %q", got)
 	}
 }
+
+func TestLight(t *testing.T) {
+	l := defaultLight()
+	want := mathgl.Vec3{0.4, 0.7, 0.6}.Normalize()
+	if d := l.direction().Sub(want); d.Len() > 0.01 {
+		t.Errorf("default direction = %v, want %v", l.direction(), want)
+	}
+	l.turn(0, 10)
+	if got := l.direction(); got[1] < 0.999 {
+		t.Errorf("pitch should clamp straight up, got %v", got)
+	}
+}

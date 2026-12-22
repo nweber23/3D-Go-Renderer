@@ -71,6 +71,7 @@ type app struct {
 	shadeMode int32
 	bgIdx     int
 	fade      fader
+	light     light
 	stats     frameStats
 	lastTime  float64
 	frameNo   int
@@ -102,6 +103,7 @@ func run(opts options) error {
 		wireframe: opts.wireframe,
 		shadeMode: opts.shadeMode,
 		showFPS:   true,
+		light:     defaultLight(),
 		bumps:     true,
 		stats:     frameStats{text: make([]byte, 0, 32)},
 	}

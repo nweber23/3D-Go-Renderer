@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"log"
+	"math"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -112,4 +113,28 @@ const errorSeconds = 4 // how long a load failure stays on screen
 // overlay font has capitals only; the terminal has the full error.
 func loadFailure(path string) []byte {
 	return []byte("FAILED TO LOAD " + strings.ToUpper(filepath.Base(path)))
+}
+
+const (
+	lightSpeed    = 1.5 // radians per second while a light key is held
+	maxLightPitch = math.Pi / 2
+)
+
+// light is the direction of the single distant light, as angles so the keys
+// can move it around the model.
+type light struct{ yaw, pitch float32 }
+
+// defaultLight shines from the upper front right.
+func defaultLight() light { return light{yaw: 0.588, pitch: 0.772} }
+
+func (l *light) turn(yaw, pitch float32) {
+	l.yaw += yaw
+	l.pitch = min(max(l.pitch+pitch, -maxLightPitch), maxLightPitch)
+}
+
+// direction is the unit vector from the model toward the light.
+func (l light) direction() mathgl.Vec3 {
+	sy, cy := math.Sincos(float64(l.yaw))
+	sp, cp := math.Sincos(float64(l.pitch))
+	return mathgl.Vec3{float32(cp * sy), float32(sp), float32(cp * cy)}
 }

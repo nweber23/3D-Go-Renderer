@@ -21,9 +21,12 @@ func (a *app) handleInput(dt float32) {
 	a.handleModelKeys()
 	a.handleCamera(dt)
 
+	in := a.input
+	turn := lightSpeed * dt
+	a.light.turn(in.Axis(glfw.KeyPeriod, glfw.KeyComma)*turn, in.Axis(glfw.KeyRightBracket, glfw.KeyLeftBracket)*turn)
+
 	// Object translation on all three axes, both directions.
 	step := a.maxExtent * 0.5 * dt
-	in := a.input
 	a.offset[0] += (in.Axis(glfw.KeyRight, glfw.KeyLeft) + in.Axis(glfw.KeyL, glfw.KeyJ)) * step
 	a.offset[1] += (in.Axis(glfw.KeyUp, glfw.KeyDown) + in.Axis(glfw.KeyI, glfw.KeyK)) * step
 	a.offset[2] += in.Axis(glfw.KeyU, glfw.KeyO) * step
@@ -101,6 +104,7 @@ func (a *app) handleCamera(dt float32) {
 	}
 	if in.Pressed(glfw.KeyR) {
 		cam.Reset()
+		a.light = defaultLight()
 		a.offset, a.angle = mathgl.Vec3{}, 0
 		a.win.Handle().SetInputMode(glfw.CursorMode, glfw.CursorNormal)
 		in.ResetMouse()

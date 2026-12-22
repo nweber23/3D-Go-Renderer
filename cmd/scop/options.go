@@ -99,6 +99,7 @@ Controls:
   F                    toggle wireframe overlay
   N                    cycle shading: faces / normals / uv checker
   M                    toggle smooth / flat normals
+  , .  and  [ ]        move the light around / up and down
   V                    toggle normal maps
   Tab                  next model (several can be given; drop files onto the window)
   P                    pause / resume rotation

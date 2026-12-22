@@ -12,8 +12,6 @@ import (
 
 const fovY = math.Pi / 4 // vertical field of view
 
-var lightDir = mathgl.Vec3{0.4, 0.7, 0.6}.Normalize()
-
 // modelMatrix spins the model around its own central vertical axis, then
 // applies the user translation.
 func (a *app) modelMatrix() mathgl.Mat4 {
@@ -47,7 +45,7 @@ func (a *app) draw() {
 		s.SetMat4("view", &a.view)
 		s.SetMat4("proj", &a.proj)
 		s.SetInt("hasNormals", b2i(a.smooth))
-		s.SetVec3("lightDir", lightDir)
+		s.SetVec3("lightDir", a.light.direction())
 		s.SetVec3("viewPos", a.cam.Eye())
 		s.SetFloat("mixFactor", a.fade.value())
 		s.SetInt("tex", 0)
