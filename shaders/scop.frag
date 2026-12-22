@@ -4,6 +4,8 @@ in vec3 fragPos;
 in vec3 vNormal;
 in vec2 vUV;
 
+uniform sampler2D normalMap; // tangent space, from map_Bump
+uniform int useNormalMap;
 uniform int hasNormals;   // 1: use attribute normals; 0: derive flat normals
 uniform vec3 lightDir;    // world space, normalized
 uniform vec3 viewPos;     // camera eye, world space
@@ -23,6 +25,22 @@ out vec4 fragColor;
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 vec4 encode(vec3 c) { return vec4(pow(c, vec3(1.0 / 2.2)), opacity); }
 
+// mappedNormal bends n by the normal map. The tangent frame comes from
+// screen-space derivatives, so meshes need no tangent attributes.
+vec3 mappedNormal(vec3 n) {
+    vec3 dp1 = dFdx(fragPos), dp2 = dFdy(fragPos);
+    vec2 du1 = dFdx(vUV), du2 = dFdy(vUV);
+    if (dot(n, viewPos - fragPos) < 0.0) n = -n;
+    vec3 dp2perp = cross(dp2, n), dp1perp = cross(n, dp1);
+    vec3 t = dp2perp * du1.x + dp1perp * du2.x;
+    vec3 b = dp2perp * du1.y + dp1perp * du2.y;
+    float len2 = max(dot(t, t), dot(b, b));
+    if (len2 <= 0.0) return n;
+    float s = inversesqrt(len2);
+    vec3 m = texture(normalMap, vUV).xyz * 2.0 - 1.0;
+    return normalize(mat3(t * s, b * s, n) * m);
+}
+
 void main() {
     if (wireframePass == 1) {
         fragColor = vec4(0.02, 0.02, 0.02, 1.0);
@@ -38,6 +56,7 @@ void main() {
     vec3 n = (hasNormals == 1)
         ? normalize(vNormal)
         : normalize(cross(dFdx(fragPos), dFdy(fragPos)));
+    if (useNormalMap == 1) n = mappedNormal(n);
     float diff = abs(dot(n, lightDir)) * 0.85 + 0.15;
 
     // Blinn-Phong specular from the mtl Ks/Ns.

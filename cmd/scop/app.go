@@ -31,14 +31,15 @@ type app struct {
 	shader  *renderer.Shader
 	overlay *renderer.Overlay
 
-	texCache    map[string]uint32
+	texCache    map[texKey]uint32
 	fallbackTex uint32
 
 	// Current model.
 	mesh      *objparser.Mesh
 	glMesh    *renderer.GLMesh
 	groupTex  []uint32
-	blended   []int // indices of the transparent groups
+	groupBump []uint32 // normal map per group, 0 if none
+	blended   []int    // indices of the transparent groups
 	modelPath string
 	models    playlist
 	dropped   []string
@@ -54,6 +55,7 @@ type app struct {
 
 	smooth    bool // use vertex normals (true) or derivative flat normals
 	wireframe bool
+	bumps     bool // apply normal maps
 	paused    bool
 	showFPS   bool
 	shadeMode int32
@@ -83,12 +85,13 @@ func run(opts options) error {
 		win:       win,
 		input:     window.Attach(win.Handle()),
 		loads:     make(chan loadResult),
-		texCache:  make(map[string]uint32),
+		texCache:  make(map[texKey]uint32),
 		models:    playlist{paths: opts.models},
 		modelPath: opts.models[0],
 		wireframe: opts.wireframe,
 		shadeMode: opts.shadeMode,
 		showFPS:   true,
+		bumps:     true,
 		stats:     frameStats{text: make([]byte, 0, 32)},
 	}
 	if err := a.initGL(); err != nil {
@@ -138,7 +141,7 @@ func (a *app) initGL() error {
 	if err != nil {
 		return err
 	}
-	a.fallbackTex = renderer.UploadTexture(img)
+	a.fallbackTex = renderer.UploadTexture(img, true)
 	if a.opts.texturePath != "" {
 		if t := a.texture(a.opts.texturePath); t != 0 {
 			a.fallbackTex = t
@@ -194,10 +197,18 @@ func (a *app) setBackground(i int) {
 	gl.ClearColor(bg[0], bg[1], bg[2], 1)
 }
 
-// texture returns the GL texture for path, loading it once. 0 means the
-// file could not be loaded.
+// texKey identifies a cached texture. The same file is uploaded differently
+// as a color map and as a normal map.
+type texKey struct {
+	path   string
+	linear bool
+}
+
+// texture returns the GL texture for a color image, loading it once. 0 means
+// the file could not be loaded.
 func (a *app) texture(path string) uint32 {
-	if t, ok := a.texCache[path]; ok {
+	key := texKey{path: path}
+	if t, ok := a.texCache[key]; ok {
 		return t
 	}
 	img, err := renderer.DecodeTexture(path)
@@ -205,8 +216,8 @@ func (a *app) texture(path string) uint32 {
 	if err != nil {
 		log.Print(err)
 	} else {
-		t = renderer.UploadTexture(img)
+		t = renderer.UploadTexture(img, true)
 	}
-	a.texCache[path] = t
+	a.texCache[key] = t
 	return t
 }

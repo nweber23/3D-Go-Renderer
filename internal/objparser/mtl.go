@@ -6,8 +6,8 @@ import (
 )
 
 // parseMTL parses a .mtl file. Texture paths (map_Kd) are resolved relative
-// to dir. Unknown directives are ignored: only Ka/Kd/Ks/Ns/d/Tr/map_Kd
-// matter to the renderer.
+// to dir. Unknown directives are ignored: only Ka/Kd/Ks/Ns/d/Tr and the
+// diffuse and normal maps matter to the renderer.
 func parseMTL(data []byte, dir string) (map[string]Material, error) {
 	mats := make(map[string]Material)
 	var cur *Material
@@ -79,6 +79,10 @@ func parseMTL(data []byte, dir string) (map[string]Material, error) {
 			if len(fields) >= 2 {
 				// The texture file is the last field; options are unsupported.
 				cur.MapKd = dir + "/" + fields[len(fields)-1]
+			}
+		case "map_Bump", "map_bump", "bump", "norm":
+			if len(fields) >= 2 {
+				cur.MapBump = dir + "/" + fields[len(fields)-1]
 			}
 		}
 	}

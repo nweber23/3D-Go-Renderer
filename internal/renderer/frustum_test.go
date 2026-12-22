@@ -1,6 +1,7 @@
 package renderer
 
 import (
+	"image"
 	"math"
 	"testing"
 
@@ -64,4 +65,15 @@ func BenchmarkFrustumCull(b *testing.B) {
 		sink = AABBVisible(&planes, min, max)
 	}
 	_ = sink
+}
+
+func TestIsGrayscale(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	if !IsGrayscale(img) {
+		t.Error("a black image is gray")
+	}
+	img.Pix[2] = 255
+	if IsGrayscale(img) {
+		t.Error("a blue pixel is not gray")
+	}
 }

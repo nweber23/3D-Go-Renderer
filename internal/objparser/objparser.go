@@ -30,6 +30,7 @@ type Material struct {
 	Ns         float32
 	Opacity    float32 // 1 is opaque; from d, or 1-Tr
 	MapKd      string  // path resolved relative to the .mtl directory; "" if none
+	MapBump    string  // tangent-space normal map, resolved like MapKd
 }
 
 // Group is a contiguous index range drawn with a single material.

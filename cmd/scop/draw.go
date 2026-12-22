@@ -48,6 +48,7 @@ func (a *app) draw() {
 		s.SetVec3("viewPos", a.cam.Eye())
 		s.SetFloat("mixFactor", a.fade.value())
 		s.SetInt("tex", 0)
+		s.SetInt("normalMap", 1)
 		s.SetInt("shadeMode", a.shadeMode)
 		gl.ActiveTexture(gl.TEXTURE0)
 		a.drawMesh(&model)
@@ -111,6 +112,13 @@ func (a *app) drawGroup(i int, bound *uint32) {
 	a.shader.SetVec3("matKs", mat.Ks)
 	a.shader.SetFloat("matNs", mat.Ns)
 	a.shader.SetFloat("opacity", mat.Opacity)
+	bump := a.groupBump[i]
+	a.shader.SetInt("useNormalMap", b2i(a.bumps && bump != 0))
+	if bump != 0 {
+		gl.ActiveTexture(gl.TEXTURE1)
+		gl.BindTexture(gl.TEXTURE_2D, bump)
+		gl.ActiveTexture(gl.TEXTURE0)
+	}
 	if a.groupTex[i] != *bound {
 		gl.BindTexture(gl.TEXTURE_2D, a.groupTex[i])
 		*bound = a.groupTex[i]

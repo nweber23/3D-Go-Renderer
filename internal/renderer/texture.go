@@ -42,9 +42,26 @@ func DecodeImage(r io.Reader) (*image.RGBA, error) {
 	return rgba, nil
 }
 
+// IsGrayscale reports whether a sample of the image's pixels are all gray. A
+// gray "bump" map holds heights, which cannot be used as a normal map.
+func IsGrayscale(img *image.RGBA) bool {
+	step := max(len(img.Pix)/4/4096, 1) * 4
+	for i := 0; i+2 < len(img.Pix); i += step {
+		if img.Pix[i] != img.Pix[i+1] || img.Pix[i] != img.Pix[i+2] {
+			return false
+		}
+	}
+	return true
+}
+
 // UploadTexture uploads a decoded image with mipmaps and trilinear filtering
-// and returns the GL texture name.
-func UploadTexture(rgba *image.RGBA) uint32 {
+// and returns the GL texture name. Set srgb for colors and leave it unset for
+// data such as normal maps.
+func UploadTexture(rgba *image.RGBA, srgb bool) uint32 {
+	format := int32(gl.RGBA8)
+	if srgb {
+		format = gl.SRGB8_ALPHA8
+	}
 	var tex uint32
 	gl.GenTextures(1, &tex)
 	gl.BindTexture(gl.TEXTURE_2D, tex)
@@ -52,7 +69,7 @@ func UploadTexture(rgba *image.RGBA) uint32 {
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-	gl.TexImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8,
+	gl.TexImage2D(gl.TEXTURE_2D, 0, format,
 		int32(rgba.Rect.Dx()), int32(rgba.Rect.Dy()), 0,
 		gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(rgba.Pix))
 	gl.GenerateMipmap(gl.TEXTURE_2D)

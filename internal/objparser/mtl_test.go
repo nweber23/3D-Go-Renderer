@@ -129,3 +129,13 @@ func TestParseMTLOpacity(t *testing.T) {
 		}
 	}
 }
+
+func TestParseMTLNormalMap(t *testing.T) {
+	mats, err := parseMTL([]byte("newmtl a\nmap_Bump -bm 0.5 n.png\nnewmtl b\nnorm m.png\n"), "dir")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mats["a"].MapBump != "dir/n.png" || mats["b"].MapBump != "dir/m.png" {
+		t.Errorf("MapBump = %q, %q", mats["a"].MapBump, mats["b"].MapBump)
+	}
+}

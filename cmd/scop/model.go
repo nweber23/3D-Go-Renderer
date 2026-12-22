@@ -43,39 +43,49 @@ type loadResult struct {
 	seq    int
 	path   string
 	mesh   *objparser.Mesh
-	images map[string]*image.RGBA // decoded map_Kd textures by path
+	images map[texKey]*image.RGBA // decoded material maps; nil if unusable
 	err    error
 }
 
 // readModel does all the slow, GL-free work of loading a model.
 func readModel(path string, opts options) loadResult {
-	res := loadResult{path: path, images: map[string]*image.RGBA{}}
-	if res.mesh, res.err = parseModel(path, opts); res.err != nil || opts.texturePath != "" {
+	res := loadResult{path: path, images: map[texKey]*image.RGBA{}}
+	if res.mesh, res.err = parseModel(path, opts); res.err != nil {
 		return res
 	}
 	for _, g := range res.mesh.Groups {
-		file := g.Material.MapKd
-		if _, done := res.images[file]; done || file == "" {
-			continue
+		if opts.texturePath == "" {
+			res.decode(texKey{path: g.Material.MapKd})
 		}
-		img, err := renderer.DecodeTexture(file)
-		if err != nil {
-			log.Print(err)
-		}
-		res.images[file] = img // nil marks a texture that failed
+		res.decode(texKey{path: g.Material.MapBump, linear: true})
 	}
 	return res
 }
 
+func (res *loadResult) decode(key texKey) {
+	if _, done := res.images[key]; done || key.path == "" {
+		return
+	}
+	img, err := renderer.DecodeTexture(key.path)
+	switch {
+	case err != nil:
+		log.Print(err)
+	case key.linear && renderer.IsGrayscale(img):
+		log.Printf("%s: height maps are not supported, ignoring", key.path)
+		img = nil
+	}
+	res.images[key] = img
+}
+
 // load uploads a parsed mesh and resets everything model-specific.
-func (a *app) load(m *objparser.Mesh, images map[string]*image.RGBA) {
-	for path, img := range images {
-		if _, ok := a.texCache[path]; ok {
+func (a *app) load(m *objparser.Mesh, images map[texKey]*image.RGBA) {
+	for key, img := range images {
+		if _, ok := a.texCache[key]; ok {
 			continue
 		}
-		a.texCache[path] = 0
+		a.texCache[key] = 0
 		if img != nil {
-			a.texCache[path] = renderer.UploadTexture(img)
+			a.texCache[key] = renderer.UploadTexture(img, !key.linear)
 		}
 	}
 	a.upload(m)
@@ -85,10 +95,12 @@ func (a *app) load(m *objparser.Mesh, images map[string]*image.RGBA) {
 	a.offset, a.angle = mathgl.Vec3{}, 0
 	a.smooth = m.HasNormals
 	a.groupTex = make([]uint32, len(m.Groups))
+	a.groupBump = make([]uint32, len(m.Groups))
 	for i, g := range m.Groups {
 		a.groupTex[i] = a.fallbackTex
+		a.groupBump[i] = a.texCache[texKey{path: g.Material.MapBump, linear: true}]
 		if a.opts.texturePath == "" && g.Material.MapKd != "" {
-			if t := a.texCache[g.Material.MapKd]; t != 0 {
+			if t := a.texCache[texKey{path: g.Material.MapKd}]; t != 0 {
 				a.groupTex[i] = t
 			}
 		}
@@ -113,12 +125,12 @@ func (a *app) setTitle() {
 
 // releaseTextures frees every texture the current model does not use.
 func (a *app) releaseTextures() {
-	for path, t := range a.texCache {
-		if t != a.fallbackTex && !slices.Contains(a.groupTex, t) {
+	for key, t := range a.texCache {
+		if t != a.fallbackTex && !slices.Contains(a.groupTex, t) && !slices.Contains(a.groupBump, t) {
 			if t != 0 {
 				renderer.DeleteTexture(t)
 			}
-			delete(a.texCache, path)
+			delete(a.texCache, key)
 		}
 	}
 }

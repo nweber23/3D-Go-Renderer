@@ -42,6 +42,9 @@ func (a *app) handleToggles() {
 	if in.Pressed(glfw.KeyM) {
 		a.toggleSmooth()
 	}
+	if in.Pressed(glfw.KeyV) {
+		a.bumps = !a.bumps
+	}
 	if in.Pressed(glfw.KeyP) {
 		a.paused = !a.paused
 	}
