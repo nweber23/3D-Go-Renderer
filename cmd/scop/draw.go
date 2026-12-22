@@ -9,6 +9,8 @@ import (
 	"scop/internal/renderer"
 )
 
+const fovY = math.Pi / 4 // vertical field of view
+
 var lightDir = mathgl.Vec3{0.4, 0.7, 0.6}.Normalize()
 
 // modelMatrix spins the model around its own central vertical axis, then
@@ -26,7 +28,7 @@ func (a *app) draw() {
 	fbW, fbH := a.win.FramebufferSize()
 	gl.Viewport(0, 0, int32(fbW), int32(fbH))
 	aspect := float32(fbW) / float32(max(fbH, 1))
-	a.proj = mathgl.Perspective(math.Pi/4, aspect, 0.01*a.maxExtent, 100*a.maxExtent)
+	a.proj = mathgl.Perspective(fovY, aspect, 0.01*a.maxExtent, 100*a.maxExtent)
 	a.view = a.cam.View()
 	a.model = a.modelMatrix()
 

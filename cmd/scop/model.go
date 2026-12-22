@@ -91,7 +91,9 @@ func (a *app) load(m *objparser.Mesh, images map[texKey]*image.RGBA) {
 	a.upload(m)
 	center := a.glMesh.Center()
 	a.maxExtent = a.glMesh.MaxExtent()
-	a.cam = camera.New(center, 1.4*a.maxExtent)
+	aspect := float32(a.opts.width) / float32(max(a.opts.height, 1))
+	diagonal := m.BBoxMax.Sub(m.BBoxMin).Len()
+	a.cam = camera.New(center, camera.FrameDistance(diagonal/2, fovY, aspect))
 	a.offset, a.angle = mathgl.Vec3{}, 0
 	a.smooth = m.HasNormals
 	a.groupTex = make([]uint32, len(m.Groups))

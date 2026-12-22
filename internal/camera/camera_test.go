@@ -164,3 +164,14 @@ func TestReset(t *testing.T) {
 		}
 	}
 }
+
+func TestFrameDistanceFitsSphere(t *testing.T) {
+	const fov = math.Pi / 3
+	wide := FrameDistance(1, fov, 2)
+	if wide < 2 || wide > 2.2 { // 1/sin(30 degrees) plus the margin
+		t.Errorf("wide = %v, want about 2.1", wide)
+	}
+	if tall := FrameDistance(1, fov, 0.5); tall <= wide {
+		t.Errorf("tall = %v, want farther than %v", tall, wide)
+	}
+}

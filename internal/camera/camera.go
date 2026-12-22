@@ -180,3 +180,13 @@ func clamp(v, lo, hi float32) float32 {
 	}
 	return v
 }
+
+// FrameDistance is how far back a camera has to be for a sphere of the given
+// radius to fit in view, with a small margin. aspect is width over height.
+func FrameDistance(radius, fovY, aspect float32) float32 {
+	half := float64(fovY) / 2
+	if aspect < 1 { // a tall window is limited by its width
+		half = math.Atan(math.Tan(half) * float64(aspect))
+	}
+	return 1.05 * radius / float32(math.Sin(half))
+}
