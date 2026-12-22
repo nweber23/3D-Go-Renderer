@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"image"
 	"log"
 	"path/filepath"
@@ -55,18 +56,24 @@ func readModel(path string, opts options) loadResult {
 	}
 	for _, g := range res.mesh.Groups {
 		if opts.texturePath == "" {
-			res.decode(texKey{path: g.Material.MapKd})
+			res.decode(texKey{path: g.Material.MapKd}, res.mesh)
 		}
-		res.decode(texKey{path: g.Material.MapBump, linear: true})
+		res.decode(texKey{path: g.Material.MapBump, linear: true}, res.mesh)
 	}
 	return res
 }
 
-func (res *loadResult) decode(key texKey) {
+func (res *loadResult) decode(key texKey, m *objparser.Mesh) {
 	if _, done := res.images[key]; done || key.path == "" {
 		return
 	}
-	img, err := renderer.DecodeTexture(key.path)
+	var img *image.NRGBA
+	var err error
+	if data, ok := m.Images[key.path]; ok {
+		img, err = renderer.DecodeImage(bytes.NewReader(data))
+	} else {
+		img, err = renderer.DecodeTexture(key.path)
+	}
 	switch {
 	case err != nil:
 		log.Print(err)

@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// Load reads a model, picking the format from the file extension: .stl, .ply,
-// and Wavefront .obj for everything else.
+// Load reads a model, picking the format from the file extension: .gltf,
+// .glb, .stl, .ply, and Wavefront .obj for everything else.
 func Load(path string) (*Mesh, error) {
 	var parse func([]byte) (*Mesh, error)
 	switch strings.ToLower(filepath.Ext(path)) {
@@ -16,6 +16,8 @@ func Load(path string) (*Mesh, error) {
 		parse = parseSTL
 	case ".ply":
 		parse = parsePLY
+	case ".gltf", ".glb":
+		parse = func(data []byte) (*Mesh, error) { return parseGLTF(data, path) }
 	default:
 		return ParseOBJ(path)
 	}

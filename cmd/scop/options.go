@@ -83,7 +83,7 @@ func usage() {
 	fmt.Fprintf(flag.CommandLine.Output(),
 		`usage: scop [flags] [model ...]
 
-Renders a .obj, .stl or .ply model (default: the built-in 42 logo).
+Renders a .obj, .gltf, .glb, .stl or .ply model (default: the built-in 42 logo).
 
 Flags:
 `)

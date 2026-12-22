@@ -1,4 +1,4 @@
-// Package objparser loads Wavefront .obj/.mtl, STL and PLY files from scratch:
+// Package objparser loads Wavefront .obj/.mtl, glTF, STL and PLY files from scratch:
 // vertices, texture coordinates, normals, polygonal faces (triangulated),
 // materials, and automatic UV generation for meshes without vt data.
 package objparser
@@ -49,6 +49,9 @@ type Mesh struct {
 	BBoxMin, BBoxMax mathgl.Vec3
 	HasNormals       bool
 	HasUVs           bool
+	// Images holds textures embedded in the model file, keyed by the name
+	// a Material refers to them by.
+	Images map[string][]byte
 }
 
 // Center returns the bounding-box center: the model's rotation pivot.
