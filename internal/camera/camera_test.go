@@ -165,13 +165,17 @@ func TestReset(t *testing.T) {
 	}
 }
 
-func TestFrameDistanceFitsSphere(t *testing.T) {
-	const fov = math.Pi / 3
-	wide := FrameDistance(1, fov, 2)
-	if wide < 2 || wide > 2.2 { // 1/sin(30 degrees) plus the margin
-		t.Errorf("wide = %v, want about 2.1", wide)
+func TestFrameDistance(t *testing.T) {
+	const fov = math.Pi / 2 // tan of the half angle is 1
+	near := func(got float32, want float64) bool { return math.Abs(float64(got)-want) < 1e-4 }
+	// A flat disc is limited by its width, a tall rod by its height.
+	if got := FrameDistance(1, 0, fov, 1); !near(got, 1.05*math.Sqrt2) {
+		t.Errorf("disc = %v", got)
 	}
-	if tall := FrameDistance(1, fov, 0.5); tall <= wide {
-		t.Errorf("tall = %v, want farther than %v", tall, wide)
+	if got := FrameDistance(0.1, 2, fov, 1); !near(got, 1.05*2.1) {
+		t.Errorf("rod = %v", got)
+	}
+	if FrameDistance(1, 0, fov, 0.5) <= FrameDistance(1, 0, fov, 2) {
+		t.Error("a tall window needs the camera farther back than a wide one")
 	}
 }

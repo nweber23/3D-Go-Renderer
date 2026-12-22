@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"log"
+	"math"
 	"path/filepath"
 	"slices"
 
@@ -99,8 +100,11 @@ func (a *app) load(m *objparser.Mesh, images map[texKey]*image.NRGBA) {
 	center := a.glMesh.Center()
 	a.maxExtent = a.glMesh.MaxExtent()
 	aspect := float32(a.opts.width) / float32(max(a.opts.height, 1))
-	diagonal := m.BBoxMax.Sub(m.BBoxMin).Len()
-	a.cam = camera.New(center, camera.FrameDistance(diagonal/2, fovY, aspect))
+	// Measure the model as it stands, after the -up rotation.
+	lo, hi := worldAABB(&a.opts.upRot, m.BBoxMin, m.BBoxMax)
+	size := hi.Sub(lo)
+	radius := float32(math.Hypot(float64(size[0]), float64(size[2]))) / 2
+	a.cam = camera.New(center, camera.FrameDistance(radius, size[1]/2, fovY, aspect))
 	a.offset, a.angle = mathgl.Vec3{}, 0
 	a.smooth = m.HasNormals
 	a.groupTex = make([]uint32, len(m.Groups))
