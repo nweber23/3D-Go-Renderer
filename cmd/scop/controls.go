@@ -74,14 +74,13 @@ func (a *app) handleToggles() {
 }
 
 func (a *app) handleModelKeys() {
-	if a.input.Pressed(glfw.KeyTab) && len(a.models) > 1 {
-		a.modelIdx = (a.modelIdx + 1) % len(a.models)
-		a.switchTo(a.models[a.modelIdx])
+	if a.input.Pressed(glfw.KeyTab) {
+		if path, ok := a.models.next(""); ok {
+			a.switchTo(path)
+		}
 	}
-	for _, d := range a.dropped {
-		a.models = append(a.models, d)
-		a.modelIdx = len(a.models) - 1
-		a.switchTo(d)
+	for _, path := range a.dropped {
+		a.switchTo(path)
 	}
 	a.dropped = a.dropped[:0]
 }

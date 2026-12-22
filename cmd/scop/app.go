@@ -37,8 +37,7 @@ type app struct {
 	glMesh    *renderer.GLMesh
 	groupTex  []uint32
 	modelPath string
-	models    []string
-	modelIdx  int
+	models    playlist
 	dropped   []string
 
 	cam       *camera.Camera
@@ -77,7 +76,7 @@ func run(opts options) error {
 		win:       win,
 		input:     window.Attach(win.Handle()),
 		texCache:  make(map[string]uint32),
-		models:    opts.models,
+		models:    playlist{paths: opts.models},
 		modelPath: opts.models[0],
 		wireframe: opts.wireframe,
 		shadeMode: opts.shadeMode,

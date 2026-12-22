@@ -62,8 +62,10 @@ func (a *app) switchTo(path string) {
 	m, err := parseModel(path, a.opts)
 	if err != nil {
 		log.Print(err)
+		a.models.remove(path)
 		return
 	}
+	a.models.show(path)
 	a.modelPath = path
 	a.load(m)
 	a.lastTime = glfw.GetTime() // do not count the load as a frame
