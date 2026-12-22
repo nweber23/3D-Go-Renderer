@@ -81,9 +81,9 @@ func upRotation(axis string) (mathgl.Mat4, error) {
 
 func usage() {
 	fmt.Fprintf(flag.CommandLine.Output(),
-		`usage: scop [flags] [model.obj ...]
+		`usage: scop [flags] [model ...]
 
-Renders a Wavefront .obj model (default: the built-in 42 logo).
+Renders a .obj, .stl or .ply model (default: the built-in 42 logo).
 
 Flags:
 `)

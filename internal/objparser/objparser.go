@@ -1,4 +1,4 @@
-// Package objparser loads Wavefront .obj and .mtl files from scratch:
+// Package objparser loads Wavefront .obj/.mtl, STL and PLY files from scratch:
 // vertices, texture coordinates, normals, polygonal faces (triangulated),
 // materials, and automatic UV generation for meshes without vt data.
 package objparser

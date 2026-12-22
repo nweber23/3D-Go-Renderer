@@ -35,7 +35,7 @@ func parseFile(path string) (*objparser.Mesh, error) {
 	if path == builtinModel {
 		return objparser.ParseOBJFS(models.FS, "42.obj")
 	}
-	return objparser.ParseOBJ(path)
+	return objparser.Load(path)
 }
 
 // loadResult is a model read from disk and ready for upload.
