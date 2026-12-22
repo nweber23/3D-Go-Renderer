@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"scop/internal/mathgl"
+	"scop/models"
 )
 
 func parseFile(t *testing.T, name string) *Mesh {
@@ -205,6 +206,16 @@ func TestParseNativePathFindsMTL(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, err := ParseOBJ(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ns := m.Groups[0].Material.Ns; !nearEqF(ns, 96.078431) {
+		t.Errorf("Ns = %v, want 96.078431 (mtl not loaded)", ns)
+	}
+}
+
+func TestParseOBJFSEmbeddedDefault(t *testing.T) {
+	m, err := ParseOBJFS(models.FS, "42.obj")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,7 @@ import (
 	"image/draw"
 	_ "image/jpeg" // stdlib decoders only: no third-party image libraries
 	_ "image/png"
+	"io"
 	"os"
 
 	"github.com/go-gl/gl/v4.1-core/gl"
@@ -20,10 +21,18 @@ func DecodeTexture(path string) (*image.RGBA, error) {
 		return nil, fmt.Errorf("texture: %w", err)
 	}
 	defer f.Close()
-
-	src, _, err := image.Decode(f)
+	rgba, err := DecodeImage(f)
 	if err != nil {
 		return nil, fmt.Errorf("texture %s: %w", path, err)
+	}
+	return rgba, nil
+}
+
+// DecodeImage is DecodeTexture for an already open image.
+func DecodeImage(r io.Reader) (*image.RGBA, error) {
+	src, _, err := image.Decode(r)
+	if err != nil {
+		return nil, err
 	}
 
 	b := src.Bounds()

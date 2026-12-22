@@ -5,7 +5,9 @@ package objparser
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -61,6 +63,18 @@ func ParseOBJ(path string) (*Mesh, error) {
 	return parseOBJBytes(data, filepath.Dir(path))
 }
 
+// ParseOBJFS is ParseOBJ for a file system such as an embedded one.
+func ParseOBJFS(fsys fs.FS, name string) (*Mesh, error) {
+	read := func(file string) ([]byte, error) { return fs.ReadFile(fsys, path.Clean(file)) }
+	data, err := read(name)
+	if err != nil {
+		return nil, fmt.Errorf("objparser: %w", err)
+	}
+	b := newBuilder()
+	b.readFile = read
+	return b.parseBytes(data, path.Dir(name))
+}
+
 // builder accumulates parser state for one .obj file.
 type builder struct {
 	positions []mathgl.Vec3
@@ -77,6 +91,8 @@ type builder struct {
 	poly      []uint32      // corner indices of the face being assembled
 	cornerBuf []mathgl.Vec3 // scratch corner positions for triangulation
 	warnings  int
+
+	readFile func(name string) ([]byte, error) // loads mtllib files
 }
 
 func warn(line int, format string, args ...any) {
@@ -85,6 +101,7 @@ func warn(line int, format string, args ...any) {
 
 func newBuilder() *builder {
 	return &builder{
+		readFile:  os.ReadFile,
 		dedup:     make(map[[3]int32]uint32),
 		materials: make(map[string]Material),
 		buckets:   make(map[string][]uint32),
@@ -146,7 +163,7 @@ func (b *builder) parseLine(line string, lineNo int, dir string) error {
 		return b.parseFace(fields[1:], lineNo)
 	case "mtllib":
 		for _, name := range fields[1:] {
-			data, err := os.ReadFile(dir + "/" + name)
+			data, err := b.readFile(dir + "/" + name)
 			if err != nil {
 				b.warnings++
 				warn(lineNo, "mtllib %s: %v (using default material)", name, err)

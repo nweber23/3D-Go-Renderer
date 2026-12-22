@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"image"
 	"log"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"scop/internal/objparser"
 	"scop/internal/renderer"
 	"scop/internal/window"
+	"scop/models"
 	"scop/shaders"
 )
 
@@ -131,7 +133,11 @@ func (a *app) initGL() error {
 	}
 	// Texture priority per group: -texture flag > mtl map_Kd > generated
 	// default.
-	a.fallbackTex = a.texture("models/default_texture.png")
+	img, err := defaultTexture()
+	if err != nil {
+		return err
+	}
+	a.fallbackTex = renderer.UploadTexture(img)
 	if a.opts.texturePath != "" {
 		if t := a.texture(a.opts.texturePath); t != 0 {
 			a.fallbackTex = t
@@ -140,6 +146,15 @@ func (a *app) initGL() error {
 	gl.Enable(gl.DEPTH_TEST)
 	a.setBackground(0)
 	return nil
+}
+
+func defaultTexture() (*image.RGBA, error) {
+	f, err := models.FS.Open("default_texture.png")
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return renderer.DecodeImage(f)
 }
 
 // tick returns the time since the previous frame and advances the rotation.

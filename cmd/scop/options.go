@@ -9,7 +9,8 @@ import (
 	"scop/internal/objparser"
 )
 
-const defaultModel = "models/42.obj"
+// builtinModel stands for the embedded 42 logo, shown when no model is given.
+const builtinModel = "builtin:42"
 
 // options is the validated command line.
 type options struct {
@@ -60,7 +61,7 @@ func parseOptions() (options, error) {
 	o.shadeMode = int32(*shade)
 	o.models = flag.Args()
 	if len(o.models) == 0 {
-		o.models = []string{defaultModel}
+		o.models = []string{builtinModel}
 	}
 	return o, nil
 }
@@ -82,7 +83,7 @@ func usage() {
 	fmt.Fprintf(flag.CommandLine.Output(),
 		`usage: scop [flags] [model.obj ...]
 
-Renders a Wavefront .obj model (default models/42.obj).
+Renders a Wavefront .obj model (default: the built-in 42 logo).
 
 Flags:
 `)

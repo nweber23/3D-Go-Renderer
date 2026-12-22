@@ -12,12 +12,13 @@ import (
 	"scop/internal/mathgl"
 	"scop/internal/objparser"
 	"scop/internal/renderer"
+	"scop/models"
 )
 
 // parseModel reads a model file and prepares it for upload. It touches no
 // GL state.
 func parseModel(path string, opts options) (*objparser.Mesh, error) {
-	m, err := objparser.ParseOBJ(path)
+	m, err := parseFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -28,6 +29,13 @@ func parseModel(path string, opts options) (*objparser.Mesh, error) {
 	log.Printf("%s: %d vertices, %d triangles, %d group(s)",
 		path, len(m.Vertices), len(m.Indices)/3, len(m.Groups))
 	return m, nil
+}
+
+func parseFile(path string) (*objparser.Mesh, error) {
+	if path == builtinModel {
+		return objparser.ParseOBJFS(models.FS, "42.obj")
+	}
+	return objparser.ParseOBJ(path)
 }
 
 // loadResult is a model read from disk and ready for upload.

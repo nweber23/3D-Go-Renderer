@@ -69,9 +69,13 @@ type chunkResult struct {
 }
 
 func parseOBJBytes(data []byte, dir string) (*Mesh, error) {
+	return newBuilder().parseBytes(data, dir)
+}
+
+func (b *builder) parseBytes(data []byte, dir string) (*Mesh, error) {
 	chunks := splitLines(data, runtime.GOMAXPROCS(0))
 	if len(chunks) <= 1 {
-		return parseOBJBytesSequential(data, dir)
+		return b.parseSequential(data, dir)
 	}
 
 	results := make([]chunkResult, len(chunks))
@@ -87,7 +91,6 @@ func parseOBJBytes(data []byte, dir string) (*Mesh, error) {
 
 	// Sequential replay in file order keeps every position-dependent rule
 	// (negative indices, usemtl scope, warning line numbers) intact.
-	b := newBuilder()
 	startLine := 0
 	for _, res := range results {
 		for i := range res.events {
@@ -104,7 +107,10 @@ func parseOBJBytes(data []byte, dir string) (*Mesh, error) {
 // parseOBJBytesSequential is the plain line-by-line parser; the concurrent
 // path must produce identical output.
 func parseOBJBytesSequential(data []byte, dir string) (*Mesh, error) {
-	b := newBuilder()
+	return newBuilder().parseSequential(data, dir)
+}
+
+func (b *builder) parseSequential(data []byte, dir string) (*Mesh, error) {
 	lineNo := 0
 	for len(data) > 0 {
 		lineNo++
