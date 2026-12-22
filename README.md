@@ -2,8 +2,9 @@
 
 # scop
 
-**A from-scratch `.obj` renderer in Go + OpenGL 4.1** — 42 school SCOP project
+**A from-scratch 3D model renderer in Go + OpenGL 4.1** — 42 school SCOP project
 
+[![CI](https://github.com/nweber23/3D-Go-Renderer/actions/workflows/ci.yml/badge.svg)](https://github.com/nweber23/3D-Go-Renderer/actions/workflows/ci.yml)
 ![Go](https://img.shields.io/badge/Go-1.27%2B-00ADD8?logo=go&logoColor=white)
 ![OpenGL](https://img.shields.io/badge/OpenGL-4.1%20core-5586A4)
 ![License](https://img.shields.io/github/license/nweber23/3D-Go-Renderer)
@@ -21,8 +22,10 @@ dependencies are the raw OpenGL bindings (`go-gl/gl`) and window/events
 
 ## Highlights
 
-- Handles million-triangle scans (qilin: 677k triangles, car engine: 2.8M)
-- Concurrent `.obj` parser, `.mtl` materials, concave and non-coplanar faces
+- Loads `.obj`/`.mtl`, STL (binary and ASCII) and PLY (binary and ASCII)
+- Handles large scans (the bundled qilin has 677k triangles)
+- Concurrent `.obj` parser, concave and non-coplanar faces, background loading
+- Gamma-correct lighting, normal maps and transparent materials
 - Orbit and free-fly cameras, object translation on all three axes
 - Smooth color ↔ texture crossfade, wireframe overlay, normals and UV-checker views
 - Generated smooth normals, `-up` axis fix for Z-up scans, runtime model switching and drag-and-drop
@@ -56,12 +59,23 @@ dependencies are the raw OpenGL bindings (`go-gl/gl`) and window/events
 | Texture on key press with soft transition | `T`, 0.4 s smoothstep crossfade |
 | Bonus: concave / non-coplanar faces (raw teapot) | ear clipping on the Newell-normal plane |
 | Bonus: texture not stretched | auto-UV picks planar, cylindrical or spherical; seams split |
-| Extras | smooth normals, wireframe, fly camera, multi-model, drag-and-drop, screenshots, GIF recording |
+| Extras | smooth and mapped normals, transparency, STL/PLY, wireframe, fly camera, multi-model, drag-and-drop, screenshots, GIF recording |
 
 ## Build & run
 
-Requires Go ≥ 1.27, a C toolchain, and GLFW build dependencies
-(`libgl1-mesa-dev xorg-dev` on Debian/Ubuntu).
+Requires Go ≥ 1.27, a C toolchain and an OpenGL 4.1 driver.
+
+| Platform | Setup |
+|---|---|
+| Debian / Ubuntu | `sudo apt install build-essential libgl1-mesa-dev xorg-dev` |
+| macOS | `xcode-select --install` |
+| Windows | install [MSYS2](https://www.msys2.org), then `pacman -S mingw-w64-ucrt-x86_64-gcc` and add `C:\msys64\ucrt64\bin` to `PATH` |
+
+Without `make` (the usual case on Windows):
+
+```sh
+go build ./cmd/scop
+```
 
 ```sh
 make            # build ./scop
@@ -75,7 +89,7 @@ make re         # full rebuild
 Direct invocation:
 
 ```sh
-./scop [flags] [model.obj ...]
+./scop [flags] [model ...]     # .obj, .stl or .ply
 ```
 
 | Flag | Default | Meaning |
@@ -108,8 +122,9 @@ Direct invocation:
 | `F` | toggle wireframe overlay |
 | `N` | cycle shading: faces / normals / UV checker |
 | `M` | toggle smooth / flat normals (smooth normals are generated on first use) |
+| `V` | toggle normal maps |
 | `Tab` | next model when several are given on the command line |
-| drop a `.obj` on the window | load it at runtime |
+| drop a model file on the window | load it at runtime |
 | `P` | pause / resume rotation |
 | `B` | cycle background color |
 | `R` | reset camera and object transforms |
@@ -122,18 +137,18 @@ Direct invocation:
 ## Architecture
 
 ```
-cmd/scop/            flag parsing, input dispatch, render loop
+cmd/scop/            options, model loading, input, frame loop and drawing
 cmd/gentexture/      one-shot generator for models/default_texture.png
-internal/objparser/  .obj + .mtl parsing, ear clipping, UV generation
+internal/objparser/  .obj/.mtl, STL and PLY loading, ear clipping, UV generation
 internal/mathgl/     vec2/3/4, column-major mat4, perspective, lookAt
 internal/renderer/   shaders, VAO/VBO/EBO, textures, overlay, frustum, screenshot
 internal/camera/     orbit + free-fly camera state (pure math, no GL)
 internal/window/     GLFW window, context, input collection
 shaders/             GLSL sources, embedded into the binary via go:embed
-models/              42 logo + teapots + generated default texture
+models/              sample models; see models/README.md for credits
 ```
 
-Data flow: `objparser.ParseOBJ` → `Mesh` (deduplicated interleaved
+Data flow: `objparser.Load` → `Mesh` (deduplicated interleaved
 vertices, triangle indices, material groups, bbox) → `GenerateUVs` if the
 file ships no `vt` → `renderer.UploadMesh` → one `GLMesh` drawn per
 material group each frame.
@@ -153,7 +168,14 @@ Notable implementation choices:
   (flat, e.g. the 42 logo), or spherical (the teapot); wrapping
   projections duplicate vertices along the u-seam so no triangle spans
   the wrap.
-- **MTL** — `Ka/Kd/Ks/Ns/map_Kd` parsed per material; faces grouped by
+- **Lighting** — computed in linear space: color textures are uploaded as
+  sRGB and the result is re-encoded in the fragment shader.
+- **Normal maps** — tangent-space `map_Bump`; the tangent frame comes from
+  screen-space derivatives, so vertices need no tangents. Height maps are
+  skipped.
+- **Transparency** — groups with `d < 1` are drawn last, back to front,
+  without depth writes. Sorting is per group, not per triangle.
+- **MTL** — `Ka/Kd/Ks/Ns/d/Tr/map_Kd/map_Bump` parsed per material; faces grouped by
   `usemtl` into contiguous index ranges, sorted by texture to minimize GL
   state changes; missing files degrade to a default material with a
   warning.
@@ -178,7 +200,7 @@ Notable implementation choices:
 ## Manual GL verification checklist
 
 Unit tests cover the parser, triangulation, UV generation, math, camera,
-and frustum. GL behavior needs eyes:
+frustum and the frame state. GL behavior needs eyes:
 
 1. `make run` — 42 logo spins around its central vertical axis,
    grayscale faces distinguishable, perspective correct.
@@ -192,4 +214,6 @@ and frustum. GL behavior needs eyes:
 6. Arrows/`IJKL`/`U`/`O` move the object on all three axes.
 7. `F1`/`F2`/`F11`/`F12` toggle overlay/vsync/fullscreen and save a
    screenshot.
+8. `make run MODEL=models/PortaNigra-from-vertex.obj`, then `T` and `V` —
+   the normal map adds surface relief.
 
