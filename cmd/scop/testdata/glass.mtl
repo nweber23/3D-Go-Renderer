@@ -1,0 +1,5 @@
+newmtl glass
+Kd 0.2 0.4 1
+d 0.35
+newmtl solid
+Kd 1 0.2 0.1
