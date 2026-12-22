@@ -43,13 +43,13 @@ type loadResult struct {
 	seq    int
 	path   string
 	mesh   *objparser.Mesh
-	images map[texKey]*image.RGBA // decoded material maps; nil if unusable
+	images map[texKey]*image.NRGBA // decoded material maps; nil if unusable
 	err    error
 }
 
 // readModel does all the slow, GL-free work of loading a model.
 func readModel(path string, opts options) loadResult {
-	res := loadResult{path: path, images: map[texKey]*image.RGBA{}}
+	res := loadResult{path: path, images: map[texKey]*image.NRGBA{}}
 	if res.mesh, res.err = parseModel(path, opts); res.err != nil {
 		return res
 	}
@@ -78,7 +78,7 @@ func (res *loadResult) decode(key texKey) {
 }
 
 // load uploads a parsed mesh and resets everything model-specific.
-func (a *app) load(m *objparser.Mesh, images map[texKey]*image.RGBA) {
+func (a *app) load(m *objparser.Mesh, images map[texKey]*image.NRGBA) {
 	for key, img := range images {
 		if _, ok := a.texCache[key]; ok {
 			continue

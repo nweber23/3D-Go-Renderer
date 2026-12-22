@@ -15,36 +15,36 @@ import (
 // DecodeTexture reads a PNG or JPEG with the standard library and flips it
 // to OpenGL's bottom-up convention. It touches no GL state, so it may run on
 // any goroutine.
-func DecodeTexture(path string) (*image.RGBA, error) {
+func DecodeTexture(path string) (*image.NRGBA, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("texture: %w", err)
 	}
 	defer f.Close()
-	rgba, err := DecodeImage(f)
+	nrgba, err := DecodeImage(f)
 	if err != nil {
 		return nil, fmt.Errorf("texture %s: %w", path, err)
 	}
-	return rgba, nil
+	return nrgba, nil
 }
 
 // DecodeImage is DecodeTexture for an already open image.
-func DecodeImage(r io.Reader) (*image.RGBA, error) {
+func DecodeImage(r io.Reader) (*image.NRGBA, error) {
 	src, _, err := image.Decode(r)
 	if err != nil {
 		return nil, err
 	}
 
 	b := src.Bounds()
-	rgba := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	draw.Draw(rgba, rgba.Bounds(), src, b.Min, draw.Src)
-	flipVertical(rgba)
-	return rgba, nil
+	nrgba := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+	draw.Draw(nrgba, nrgba.Bounds(), src, b.Min, draw.Src)
+	flipVertical(nrgba)
+	return nrgba, nil
 }
 
 // IsGrayscale reports whether a sample of the image's pixels are all gray. A
 // gray "bump" map holds heights, which cannot be used as a normal map.
-func IsGrayscale(img *image.RGBA) bool {
+func IsGrayscale(img *image.NRGBA) bool {
 	step := max(len(img.Pix)/4/4096, 1) * 4
 	for i := 0; i+2 < len(img.Pix); i += step {
 		if img.Pix[i] != img.Pix[i+1] || img.Pix[i] != img.Pix[i+2] {
@@ -57,7 +57,7 @@ func IsGrayscale(img *image.RGBA) bool {
 // UploadTexture uploads a decoded image with mipmaps and trilinear filtering
 // and returns the GL texture name. Set srgb for colors and leave it unset for
 // data such as normal maps.
-func UploadTexture(rgba *image.RGBA, srgb bool) uint32 {
+func UploadTexture(nrgba *image.NRGBA, srgb bool) uint32 {
 	format := int32(gl.RGBA8)
 	if srgb {
 		format = gl.SRGB8_ALPHA8
@@ -70,14 +70,14 @@ func UploadTexture(rgba *image.RGBA, srgb bool) uint32 {
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
 	gl.TexImage2D(gl.TEXTURE_2D, 0, format,
-		int32(rgba.Rect.Dx()), int32(rgba.Rect.Dy()), 0,
-		gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(rgba.Pix))
+		int32(nrgba.Rect.Dx()), int32(nrgba.Rect.Dy()), 0,
+		gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(nrgba.Pix))
 	gl.GenerateMipmap(gl.TEXTURE_2D)
 	gl.BindTexture(gl.TEXTURE_2D, 0)
 	return tex
 }
 
-func flipVertical(img *image.RGBA) {
+func flipVertical(img *image.NRGBA) {
 	w, h := img.Rect.Dx(), img.Rect.Dy()
 	stride := img.Stride
 	tmp := make([]byte, w*4)

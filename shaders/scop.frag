@@ -46,6 +46,8 @@ void main() {
         fragColor = vec4(0.02, 0.02, 0.02, 1.0);
         return;
     }
+    // Cut-out textures: see-through texels are holes while textured.
+    if (mix(1.0, texture(tex, vUV).a, mixFactor) < 0.5) discard;
     // Per-face grayscale driven by the primitive id: adjacent faces get
     // visibly different shades without duplicating any vertex data.
     float g = 0.3 + 0.6 * fract(float(gl_PrimitiveID) * 0.61803398875);

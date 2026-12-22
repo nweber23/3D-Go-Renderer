@@ -156,7 +156,7 @@ func (a *app) initGL() error {
 	return nil
 }
 
-func defaultTexture() (*image.RGBA, error) {
+func defaultTexture() (*image.NRGBA, error) {
 	f, err := models.FS.Open("default_texture.png")
 	if err != nil {
 		return nil, err

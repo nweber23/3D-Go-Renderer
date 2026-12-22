@@ -68,7 +68,7 @@ func BenchmarkFrustumCull(b *testing.B) {
 }
 
 func TestIsGrayscale(t *testing.T) {
-	img := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
 	if !IsGrayscale(img) {
 		t.Error("a black image is gray")
 	}
