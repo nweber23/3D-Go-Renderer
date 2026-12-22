@@ -21,15 +21,17 @@ func (p *playlist) next(from string) (string, bool) {
 	return p.paths[(i+1)%len(p.paths)], true
 }
 
-// show marks path as on screen, listing it first if it is new.
-func (p *playlist) show(path string) {
-	i := slices.Index(p.paths, path)
-	if i < 0 {
-		i = len(p.paths)
-		p.paths = append(p.paths, path)
+// add lists path if it is new and returns its index.
+func (p *playlist) add(path string) int {
+	if i := slices.Index(p.paths, path); i >= 0 {
+		return i
 	}
-	p.cur = i
+	p.paths = append(p.paths, path)
+	return len(p.paths) - 1
 }
+
+// show marks path as on screen, listing it first if it is new.
+func (p *playlist) show(path string) { p.cur = p.add(path) }
 
 // remove forgets a model that failed to load. The one on screen stays.
 func (p *playlist) remove(path string) {

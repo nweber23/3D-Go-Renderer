@@ -11,26 +11,31 @@ import (
 	"github.com/go-gl/gl/v4.1-core/gl"
 )
 
-// LoadTexture decodes a PNG or JPEG with the standard library, flips it to
-// OpenGL's bottom-up convention and uploads it with mipmaps and trilinear
-// filtering. Returns the GL texture name.
-func LoadTexture(path string) (uint32, error) {
+// DecodeTexture reads a PNG or JPEG with the standard library and flips it
+// to OpenGL's bottom-up convention. It touches no GL state, so it may run on
+// any goroutine.
+func DecodeTexture(path string) (*image.RGBA, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return 0, fmt.Errorf("texture: %w", err)
+		return nil, fmt.Errorf("texture: %w", err)
 	}
 	defer f.Close()
 
 	src, _, err := image.Decode(f)
 	if err != nil {
-		return 0, fmt.Errorf("texture %s: %w", path, err)
+		return nil, fmt.Errorf("texture %s: %w", path, err)
 	}
 
 	b := src.Bounds()
 	rgba := image.NewRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	draw.Draw(rgba, rgba.Bounds(), src, b.Min, draw.Src)
 	flipVertical(rgba)
+	return rgba, nil
+}
 
+// UploadTexture uploads a decoded image with mipmaps and trilinear filtering
+// and returns the GL texture name.
+func UploadTexture(rgba *image.RGBA) uint32 {
 	var tex uint32
 	gl.GenTextures(1, &tex)
 	gl.BindTexture(gl.TEXTURE_2D, tex)
@@ -43,7 +48,7 @@ func LoadTexture(path string) (uint32, error) {
 		gl.RGBA, gl.UNSIGNED_BYTE, gl.Ptr(rgba.Pix))
 	gl.GenerateMipmap(gl.TEXTURE_2D)
 	gl.BindTexture(gl.TEXTURE_2D, 0)
-	return tex, nil
+	return tex
 }
 
 func flipVertical(img *image.RGBA) {

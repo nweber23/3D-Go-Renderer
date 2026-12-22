@@ -75,7 +75,7 @@ func (a *app) handleToggles() {
 
 func (a *app) handleModelKeys() {
 	if a.input.Pressed(glfw.KeyTab) {
-		if path, ok := a.models.next(""); ok {
+		if path, ok := a.models.next(a.pending); ok {
 			a.switchTo(path)
 		}
 	}

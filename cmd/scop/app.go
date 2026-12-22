@@ -40,6 +40,10 @@ type app struct {
 	models    playlist
 	dropped   []string
 
+	loads   chan loadResult // models parsed in the background
+	loadSeq int             // newest request; older results are not shown
+	pending string          // path being loaded, "" when idle
+
 	cam       *camera.Camera
 	offset    mathgl.Vec3 // object translation from IJKL/arrows/UO
 	angle     float32
@@ -59,9 +63,9 @@ type app struct {
 
 // run opens the window and drives the frame loop until it is closed.
 func run(opts options) error {
-	mesh, err := parseModel(opts.models[0], opts)
-	if err != nil {
-		return err
+	first := readModel(opts.models[0], opts)
+	if first.err != nil {
+		return first.err
 	}
 
 	win, err := window.New(opts.width, opts.height, "scop")
@@ -75,6 +79,7 @@ func run(opts options) error {
 		opts:      opts,
 		win:       win,
 		input:     window.Attach(win.Handle()),
+		loads:     make(chan loadResult),
 		texCache:  make(map[string]uint32),
 		models:    playlist{paths: opts.models},
 		modelPath: opts.models[0],
@@ -86,7 +91,7 @@ func run(opts options) error {
 	if err := a.initGL(); err != nil {
 		return err
 	}
-	a.load(mesh)
+	a.load(first.mesh, first.images)
 	win.Handle().SetDropCallback(func(_ *glfw.Window, names []string) {
 		a.dropped = append(a.dropped, names...)
 	})
@@ -100,6 +105,7 @@ func run(opts options) error {
 	for !win.ShouldClose() {
 		dt := a.tick()
 		a.handleInput(dt)
+		a.pollLoads()
 		a.fade.step(dt)
 		a.stats.add(dt, opts.debug)
 		a.draw()
@@ -178,10 +184,12 @@ func (a *app) texture(path string) uint32 {
 	if t, ok := a.texCache[path]; ok {
 		return t
 	}
-	t, err := renderer.LoadTexture(path)
+	img, err := renderer.DecodeTexture(path)
+	var t uint32
 	if err != nil {
 		log.Print(err)
-		t = 0
+	} else {
+		t = renderer.UploadTexture(img)
 	}
 	a.texCache[path] = t
 	return t
