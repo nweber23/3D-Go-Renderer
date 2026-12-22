@@ -91,7 +91,7 @@ func (w *Window) SetVSync(on bool) {
 // VSync reports the current swap-interval state.
 func (w *Window) VSync() bool { return w.vsync }
 
-// ToggleFullscreen switches to the primary monitor's resolution and back,
+// ToggleFullscreen fills the monitor the window is mostly on and back,
 // restoring the previous windowed position and size.
 func (w *Window) ToggleFullscreen() {
 	if w.fullscreen {
@@ -100,7 +100,7 @@ func (w *Window) ToggleFullscreen() {
 	} else {
 		w.winX, w.winY = w.handle.GetPos()
 		w.winW, w.winH = w.handle.GetSize()
-		mon := glfw.GetPrimaryMonitor()
+		mon := w.currentMonitor()
 		mode := mon.GetVideoMode()
 		w.handle.SetMonitor(mon, 0, 0, mode.Width, mode.Height, mode.RefreshRate)
 		w.fullscreen = true
@@ -113,4 +113,35 @@ func (w *Window) ToggleFullscreen() {
 func (w *Window) Terminate() {
 	w.handle.Destroy()
 	glfw.Terminate()
+}
+
+// currentMonitor returns the monitor showing most of the window.
+func (w *Window) currentMonitor() *glfw.Monitor {
+	monitors := glfw.GetMonitors()
+	areas := make([]rect, len(monitors))
+	for i, m := range monitors {
+		x, y := m.GetPos()
+		mode := m.GetVideoMode()
+		areas[i] = rect{x, y, mode.Width, mode.Height}
+	}
+	if i := mostOverlap(rect{w.winX, w.winY, w.winW, w.winH}, areas); i >= 0 {
+		return monitors[i]
+	}
+	return glfw.GetPrimaryMonitor()
+}
+
+type rect struct{ x, y, w, h int }
+
+// mostOverlap returns the index of the area sharing the most pixels with win,
+// or -1 if none does.
+func mostOverlap(win rect, areas []rect) int {
+	best, bestSize := -1, 0
+	for i, a := range areas {
+		dx := min(win.x+win.w, a.x+a.w) - max(win.x, a.x)
+		dy := min(win.y+win.h, a.y+a.h) - max(win.y, a.y)
+		if dx > 0 && dy > 0 && dx*dy > bestSize {
+			best, bestSize = i, dx*dy
+		}
+	}
+	return best
 }
