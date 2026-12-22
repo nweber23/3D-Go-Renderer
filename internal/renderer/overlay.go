@@ -80,9 +80,9 @@ func NewOverlay() (*Overlay, error) {
 	return o, nil
 }
 
-// Draw renders text anchored at the top-left corner. Call with depth test
+// Draw renders text on the given line below the top-left corner. Call with depth test
 // enabled; it disables and restores GL state itself.
-func (o *Overlay) Draw(text []byte, fbW, fbH int) {
+func (o *Overlay) Draw(text []byte, line, fbW, fbH int) {
 	if len(text) == 0 {
 		return
 	}
@@ -93,7 +93,7 @@ func (o *Overlay) Draw(text []byte, fbW, fbH int) {
 	o.verts = o.verts[:0]
 	const cell = 8 * overlayScale
 	x := float32(12)
-	y := float32(12)
+	y := float32(12 + line*10*overlayScale)
 	du := 1.0 / float32(len(glyphOrder))
 	for _, c := range text {
 		u0 := float32(glyphColumn(c)) * du

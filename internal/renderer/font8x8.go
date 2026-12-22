@@ -187,7 +187,7 @@ var glyphArt = map[byte][8]string{
 }
 
 // glyphOrder fixes each character's column in the atlas texture.
-var glyphOrder = []byte("0123456789FPSms./ ")
+var glyphOrder = []byte("0123456789FPSms./ABCDEGHIJKLMNOQRTUVWXYZ-_: ")
 
 // glyphColumn maps a character to its atlas column; unknown characters
 // render as a space.

@@ -3,9 +3,11 @@ package main
 import (
 	"cmp"
 	"log"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 
 	"scop/internal/mathgl"
 )
@@ -102,4 +104,12 @@ func worldAABB(model *mathgl.Mat4, bmin, bmax mathgl.Vec3) (mathgl.Vec3, mathgl.
 		}
 	}
 	return wmin, wmax
+}
+
+const errorSeconds = 4 // how long a load failure stays on screen
+
+// loadFailure is the on-screen message for a model that did not load. The
+// overlay font has capitals only; the terminal has the full error.
+func loadFailure(path string) []byte {
+	return []byte("FAILED TO LOAD " + strings.ToUpper(filepath.Base(path)))
 }

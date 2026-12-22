@@ -44,6 +44,9 @@ type app struct {
 	models    playlist
 	dropped   []string
 
+	errText  []byte // last load failure, shown until errUntil
+	errUntil float64
+
 	loads   chan loadResult // models parsed in the background
 	loadSeq int             // newest request; older results are not shown
 	pending string          // path being loaded, "" when idle

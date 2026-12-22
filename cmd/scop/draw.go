@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/go-gl/gl/v4.1-core/gl"
+	"github.com/go-gl/glfw/v3.3/glfw"
 
 	"scop/internal/mathgl"
 	"scop/internal/renderer"
@@ -59,7 +60,10 @@ func (a *app) draw() {
 	}
 
 	if a.showFPS && a.opts.recordDir == "" {
-		a.overlay.Draw(a.stats.text, fbW, fbH)
+		a.overlay.Draw(a.stats.text, 0, fbW, fbH)
+	}
+	if glfw.GetTime() < a.errUntil {
+		a.overlay.Draw(a.errText, 1, fbW, fbH)
 	}
 }
 

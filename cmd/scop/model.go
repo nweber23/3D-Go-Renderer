@@ -171,6 +171,8 @@ func (a *app) pollLoads() {
 		case res.err != nil:
 			log.Print(res.err)
 			a.models.remove(res.path)
+			a.errText = loadFailure(res.path)
+			a.errUntil = glfw.GetTime() + errorSeconds
 		case !newest:
 			a.models.add(res.path)
 		default:

@@ -75,3 +75,9 @@ func TestSortBackToFront(t *testing.T) {
 		t.Errorf("order = %v, want [1 0 2]", order)
 	}
 }
+
+func TestLoadFailureMessage(t *testing.T) {
+	if got := string(loadFailure("some/dir/my-model.obj")); got != "FAILED TO LOAD MY-MODEL.OBJ" {
+		t.Errorf("message = %q", got)
+	}
+}
